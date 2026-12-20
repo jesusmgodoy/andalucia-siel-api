@@ -6,10 +6,11 @@ Both describe the archive; neither removes, replaces or invents a response.
 from __future__ import annotations
 
 from collections import Counter
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from typing import Any
 
-from andalucia_siel.store import Store
+from andalucia_siel.crawl import PROVINCES
+from andalucia_siel.store import Store, canonical
 
 COVERAGE_NOTE = (
     "Official physical-table counts confirm the number of polling stations, "
@@ -25,17 +26,28 @@ def _is_int(value: Any) -> bool:
 
 
 def reconcile_coverage(
-    store: Store, election_type: int, election: int, references: Mapping[str, Any]
+    store: Store,
+    election_type: int,
+    election: int,
+    references: Mapping[str, Any],
+    *,
+    excluded: Sequence[Mapping[str, Any]] = (),
 ) -> dict[str, Any]:
     """Compare the enumerated polling stations with the counts the API declares.
 
+    ``excluded`` lists catalog entries proven not to be polling stations.
+
     Coverage is complete when no catalog branch failed, every municipal count
     matches the catalog, and the total matches the official physical-table
-    reference (if one exists) or else the Andalusia-wide ``nummesas``.
+    reference (if one exists) or else the Andalusia-wide ``nummesas`` (less one
+    CERA table per province when every province total counts one).
     """
     by_province: Counter[str] = Counter()
     by_municipality: Counter[tuple[int, int]] = Counter()
+    skip = {canonical(params) for params in excluded}
     for node in store.nodes(election_type, election, "mesa"):
+        if canonical(node.params) in skip:
+            continue
         by_province[str(node.params["provincia"])] += 1
         by_municipality[(node.params["provincia"], node.params["municipio"])] += 1
     enumerated = sum(by_province.values())
@@ -45,6 +57,7 @@ def reconcile_coverage(
     declared = andalusia.get("nummesas") if isinstance(andalusia, dict) else None
 
     municipal_sum = 0
+    municipal_by_province: Counter[int] = Counter()
     mismatches = []
     for node in store.nodes(election_type, election, "municipio"):
         data = store.data(store.get("/v1/resumen/municipio", node.params))
@@ -52,6 +65,7 @@ def reconcile_coverage(
         if not isinstance(count, int) or isinstance(count, bool):
             continue
         municipal_sum += count
+        municipal_by_province[node.params["provincia"]] += count
         key = (node.params["provincia"], node.params["municipio"])
         if by_municipality[key] != count:
             mismatches.append(
@@ -63,6 +77,17 @@ def reconcile_coverage(
                 }
             )
 
+    # Some elections count one CERA table per province in the province and
+    # Andalusia totals (1990, 2018, 2022), on top of the municipal stations.
+    extra_by_province = {}
+    for node in store.nodes(election_type, election, "provincia"):
+        data = store.data(store.get("/v1/resumen/provincia", node.params))
+        count = data.get("nummesas") if isinstance(data, dict) else None
+        if isinstance(count, int) and not isinstance(count, bool):
+            province = node.params["provincia"]
+            extra_by_province[province] = count - municipal_by_province[province]
+    cera_tables_counted = bool(extra_by_province) and set(extra_by_province.values()) == {1}
+
     failed_branches = len(store.failed_branches(election_type, election))
     reference = references.get(f"{election_type}/{election}")
     reference_match: bool | None = None
@@ -72,24 +97,31 @@ def reconcile_coverage(
             reference["total"] == sum(provinces.values()) == enumerated
             and dict(by_province) == provinces
         )
-    declared_match = _is_int(declared) and declared == enumerated
+    expected_declared = enumerated + (len(extra_by_province) if cera_tables_counted else 0)
+    declared_match = _is_int(declared) and declared == expected_declared
     complete = (
         enumerated > 0
         and failed_branches == 0
         and not mismatches
         and (bool(reference_match) if reference else declared_match)
     )
+    provinces_archived = len(store.nodes(election_type, election, "provincia"))
     if complete and reference_match:
         basis = "official_physical_tables"
     elif complete:
         basis = "api_declared_count"
+    elif 0 < provinces_archived < len(PROVINCES):
+        basis = "partial_archive"
     else:
         basis = "not_verified"
     return {
         "coverage_complete": complete,
         "basis": basis,
+        "provinces_archived": provinces_archived,
         "catalog_count": enumerated,
+        "excluded_catalog_entries": len(skip),
         "declared_count": declared,
+        "declared_includes_cera_tables": cera_tables_counted,
         "municipal_declared_sum": municipal_sum,
         "municipal_mismatches": mismatches,
         "province_catalog_counts": dict(sorted(by_province.items(), key=lambda i: int(i[0]))),

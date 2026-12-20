@@ -105,8 +105,8 @@ def build_parser() -> argparse.ArgumentParser:
     archive.add_argument(
         "--timeout",
         type=positive(float),
-        default=45.0,
-        help="read timeout per request, in seconds (default: 45)",
+        default=120.0,
+        help="read timeout per request, in seconds (default: 120)",
     )
     archive.add_argument(
         "--retries", type=int, default=2, help="immediate retries per request (default: 2)"
@@ -129,11 +129,21 @@ def build_parser() -> argparse.ArgumentParser:
     )
     archive.add_argument("--no-parties", action="store_true", help="skip per-party distributions")
     archive.add_argument("--no-export", action="store_true", help="do not export afterwards")
+    archive.add_argument(
+        "--no-corrections",
+        action="store_true",
+        help="export the source figures as they are, without verified corrections",
+    )
 
     export = commands.add_parser(
         "export", parents=[data], help="write the data files from the archive, offline"
     )
     export.add_argument("--output", type=Path, help="destination folder (default: <data>/exports)")
+    export.add_argument(
+        "--no-corrections",
+        action="store_true",
+        help="export the source figures as they are, without verified corrections",
+    )
 
     commands.add_parser("status", parents=[data], help="summarise the archive, offline")
 
@@ -232,14 +242,30 @@ def run_archive(args: argparse.Namespace) -> int:
         print(f"Requests: {stats.requests} new ({stats.failed} failed), {stats.reused} reused.")
         if not args.no_export:
             for election_type, election in plan:
-                export_one(store, election_type, election, args.data / "exports")
+                export_one(
+                    store,
+                    election_type,
+                    election,
+                    args.data / "exports",
+                    corrections=not args.no_corrections,
+                )
     return 0
 
 
-def export_one(store: Store, election_type: int, election: int, output: Path) -> None:
-    manifest = export_election(store, election_type, election, output, references=references())
+def export_one(
+    store: Store, election_type: int, election: int, output: Path, *, corrections: bool = True
+) -> None:
+    manifest = export_election(
+        store, election_type, election, output, references=references(), corrections=corrections
+    )
     counts = manifest["counts"]
-    coverage = "complete" if manifest["coverage"]["coverage_complete"] else "not verified"
+    details = manifest["coverage"]
+    if details["coverage_complete"]:
+        coverage = "complete"
+    elif details["basis"] == "partial_archive":
+        coverage = f"partial archive ({details['provinces_archived']} of 8 provinces)"
+    else:
+        coverage = "not verified"
     print(
         f"{election_type}-{election}: {counts['stations']} polling stations, "
         f"quality {counts['station_quality']}, coverage {coverage} -> "
@@ -263,7 +289,13 @@ def run_export(args: argparse.Namespace) -> int:
         if not pairs:
             raise UsageError("no matching election in the archive")
         for election_type, election in pairs:
-            export_one(store, election_type, election, args.output or args.data / "exports")
+            export_one(
+                store,
+                election_type,
+                election,
+                args.output or args.data / "exports",
+                corrections=not args.no_corrections,
+            )
     return 0
 
 
@@ -273,9 +305,7 @@ def run_status(args: argparse.Namespace) -> int:
             responses = list(store.responses(election_type=election_type, election=election))
             failed = sum(not r.ok for r in responses)
             stations = len(store.nodes(election_type, election, "mesa"))
-            phases = [
-                p for p in ("core", "parties") if store.phase_done(election_type, election, p)
-            ]
+            phases = store.phases(election_type, election)
             print(
                 f"{election_type}-{election}: {stations} polling stations, "
                 f"{len(responses)} responses ({failed} failed), "

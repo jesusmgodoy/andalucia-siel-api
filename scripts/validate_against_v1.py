@@ -271,7 +271,12 @@ def main() -> int:
             crawler.crawl_election(5, election, crawler.provinces())
             crawler.crawl_parties(5, election)
             manifest = export_election(
-                store, 5, election, args.workdir / "exports", references=references
+                store,
+                5,
+                election,
+                args.workdir / "exports",
+                references=references,
+                corrections=False,  # v1 published the source figures as they are
             )
             folder = args.workdir / "exports" / f"5-{election}"
             v2_rows = read_csv_gz((folder / "results_wide.csv.gz").read_bytes())

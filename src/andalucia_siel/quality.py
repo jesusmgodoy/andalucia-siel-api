@@ -1,6 +1,7 @@
 """Quality checks on SIEL results.
 
 These checks describe the source data; they never correct, impute or drop it.
+Verified corrections are a separate step (``andalucia_siel.corrections``).
 Every result pairs a turnout summary (``resumen``) with a vote count per party
 list (``escrutinio``) for the same territorial scope.
 """
@@ -20,6 +21,9 @@ class QualityStatus(StrEnum):
     """Complete, but the figures do not add up or the identity does not match."""
     INCOMPLETE = "incomplete"
     """A response is missing, or required values are absent or invalid."""
+    CORRECTED = "corrected"
+    """A known source error, fixed only because the result then adds up exactly
+    to the source's own aggregate for the area (see ``corrections``)."""
 
 
 class FetchStatus(StrEnum):

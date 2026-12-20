@@ -379,6 +379,14 @@ class Store:
         )
         return row is not None
 
+    def phases(self, election_type: int, election: int) -> list[str]:
+        """Finished crawl phases of an election, e.g. ``core``, ``core:21``, ``parties``."""
+        rows = self._conn().execute(
+            "SELECT phase FROM phases WHERE election_type=? AND election=? ORDER BY phase",
+            (election_type, election),
+        )
+        return [row[0] for row in rows.fetchall()]
+
     def mark_phase(self, election_type: int, election: int, phase: str) -> None:
         self._write(
             "INSERT OR REPLACE INTO phases VALUES(?, ?, ?, ?)",

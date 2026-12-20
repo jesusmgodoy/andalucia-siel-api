@@ -42,6 +42,18 @@ def test_archive_then_export_and_status(
     assert "finished phases: core, parties" in capsys.readouterr().out
     assert cli.main(["export", "--data", str(tmp_path), "--output", str(tmp_path / "x")]) == 0
     assert (tmp_path / "x" / f"5-{ELECTION}" / "results_wide.csv.gz").exists()
+    raw = ["export", "--data", str(tmp_path), "--output", str(tmp_path / "y"), "--no-corrections"]
+    assert cli.main(raw) == 0
+    assert '"applied": false' in (tmp_path / "y" / f"5-{ELECTION}" / "manifest.json").read_text()
+
+
+def test_province_archive_reports_partial_coverage(
+    offline: ReplayTransport, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert cli.main(["archive", "--data", str(tmp_path), "--province", "4"]) == 0
+    assert "coverage partial archive (1 of 8 provinces)" in capsys.readouterr().out
+    assert cli.main(["status", "--data", str(tmp_path)]) == 0
+    assert "finished phases: core:4" in capsys.readouterr().out
 
 
 def test_unknown_election_is_a_clean_error(
