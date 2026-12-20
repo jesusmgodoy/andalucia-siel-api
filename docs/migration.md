@@ -30,6 +30,7 @@ the source's own section, district or municipal totals.
 | per-party distributions (always fetched) | `siel archive --party-distributions` (off by default: they repeat the municipal counts) |
 | `--list-convocatorias` | `siel elections` |
 | `--check` | `siel archive --election 202605 --province 4` for a small live test |
+| `scripts/package_datasets.py`, `scripts/build_download_page.py` | `siel package --site docs` |
 
 ## Files per election
 
@@ -42,6 +43,17 @@ the source's own section, district or municipal totals.
 | `incidencias_origen.json` | `source_issues.json` |
 | `manifest.json` | `manifest.json` |
 | `archivo.sqlite3` | `archive.sqlite3` |
+
+## Release files
+
+| v1 (`datos-2026-10-21-v1`) | v2 |
+|---|---|
+| `parlamento-andalucia-YYYYMM.zip` | `andalusia-parliament-YYYYMM.zip` |
+| `parlamento-andalucia-1982-2026.zip` | `andalusia-parliament-1982-2026.zip` |
+| `catalogo.json` | `catalog.json` |
+| `LEEME.md`, `CALIDAD.md` | `README.md` (data guide, generated with the release figures) |
+| `REUTILIZACION.md` | `REUSE.md` |
+| `elecciones/<date>/` inside the ZIPs | `elections/<type>-<YYYYMM>/` |
 
 ## Columns
 
