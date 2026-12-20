@@ -38,7 +38,13 @@ from typing import Any, cast
 
 from andalucia_siel import __version__
 from andalucia_siel.audit import classify_failures, reconcile_coverage
-from andalucia_siel.corrections import NOT_A_STATION, Correction, StationData, reconcile_area
+from andalucia_siel.corrections import (
+    FIGURES,
+    NOT_A_STATION,
+    Correction,
+    StationData,
+    reconcile_area,
+)
 from andalucia_siel.crawl import count_path, summary_path
 from andalucia_siel.quality import (
     Assessment,
@@ -288,9 +294,20 @@ def _aggregate(store: Store, level: str, node: Node) -> tuple[Any, dict[str, int
 
 
 def apply_corrections(
-    store: Store, election_type: int, election: int, records: list[ResultRecord]
+    store: Store,
+    election_type: int,
+    election: int,
+    records: list[ResultRecord],
+    references: Mapping[str, Any] | None = None,
 ) -> list[ResultRecord]:
-    """Attach verified corrections to station records: by section, district, municipality."""
+    """Attach verified corrections to station records: by section, district, municipality.
+
+    Where the API municipal summary is internally inconsistent, an official municipal
+    summary from ``references`` (IECA) is used as the target instead.
+    """
+    official = ((references or {}).get(f"{election_type}/{election}") or {}).get(
+        "municipal_summaries", {}
+    )
     stations = {station_key(r.node): r for r in records if r.record_type == "station"}
 
     def data(key: tuple[Any, ...], found: Mapping[tuple[Any, ...], Correction]) -> StationData:
@@ -319,6 +336,12 @@ def apply_corrections(
             if not keys:
                 continue
             summary, votes = _aggregate(store, level, node)
+            reference = official.get(f"{p['provincia']}/{p['municipio']}")
+            use_reference = bool(
+                level == "municipio" and reference and not _summary_consistent(summary)
+            )
+            if use_reference:
+                summary = {**(summary or {}), **{k: reference[k] for k in FIGURES}}
             stage = reconcile_area(
                 [data(k, found) for k in keys if k not in found or found[k].summary],
                 summary,
@@ -327,6 +350,15 @@ def apply_corrections(
             )
             for hashable, correction in stage.items():
                 key = cast(tuple[Any, ...], hashable)
+                if use_reference:
+                    correction = replace(
+                        correction,
+                        notes=(
+                            *correction.notes,
+                            "the API municipal summary is inconsistent; verified against the "
+                            "official IECA municipal results instead",
+                        ),
+                    )
                 if key in found and correction.summary:
                     previous = found[key]
                     correction = Correction(
@@ -377,7 +409,7 @@ def export_election(
     target.parent.mkdir(parents=True, exist_ok=True)
     records = list(iter_records(store, election_type, election))
     if corrections:
-        records = apply_corrections(store, election_type, election, records)
+        records = apply_corrections(store, election_type, election, records, references)
     tabular = [r for r in records if r.record_type != "cera_andalusia" and not r.excluded]
     parties = sorted({v["conjunto"] for r in tabular for v in r.votes if v.get("conjunto")})
 
@@ -499,3 +531,13 @@ def _response_json(store: Store, response: StoredResponse) -> dict[str, Any]:
     except (ValueError, UnicodeDecodeError):
         data["response_base64"] = base64.b64encode(body).decode()
     return data
+
+
+def _summary_consistent(summary: Mapping[str, Any] | None) -> bool:
+    if not summary or not all(is_count(summary.get(k)) for k in FIGURES):
+        return False
+    return bool(
+        summary["censo"] == summary["votostotales"] + summary["abstenciones"]
+        and summary["votostotales"] == summary["votosvalidos"] + summary["votosnulos"]
+        and summary["votosvalidos"] == summary["votosblanco"] + summary["votoscandidatura"]
+    )
