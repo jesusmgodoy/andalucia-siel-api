@@ -47,8 +47,8 @@ to tell which value is right. They stay flagged.
 |---|---|---|
 | 1982 | 7 | More voters than electors. The section and municipal aggregates are plain sums of the same stations. |
 | 1982 | 8 CERA records | HTTP 500 on every attempt. No other API route has them (the `axml` routes only convert a posted object; per-party distributions list municipalities only; no hidden municipality code exists). The 1982 province totals come from a different count than the stations, so CERA cannot be derived as province minus stations. |
-| 1986, 2015, 2018, 2022 | 32, 2, 2, 4 | Zero votes and no count. Every aggregate (section, district, municipality, province) is exactly the sum of the other stations, so the source holds these votes nowhere. The neighbouring stations' turnout is normal for their own electorate, so the votes were not merged into them either. |
-| 1990 | 185 | Party-list votes do not add up to the summary. The municipal aggregates of 1990 come partly from a different count (143 municipalities whose stations are all consistent still differ), so they only arbitrate where they confirm half of the station's own data. |
+| 1986, 2015, 2018, 2022 | 32, 2, 2, 4 | Zero votes and no count. Every aggregate (section, district, municipality, province) is exactly the sum of the other stations, so the source holds these votes nowhere. The official municipal results published by the IECA (see below) match these aggregates as well. The neighbouring stations' turnout is normal for their own electorate, so the votes were not merged into them either. |
+| 1990 | 185 | Party-list votes do not add up to the summary. The municipal aggregates of 1990 come partly from a different count (143 municipalities whose stations are all consistent still differ), so they only arbitrate where they confirm half of the station's own data. The IECA's official municipal results equal these aggregates, so they add no new information. |
 | 2004 | 1 | More voters than electors (Almería, district 7, section 0003, station A). |
 | 2018 | 1 | Córdoba, district 9, section 0018, station B: party votes are confirmed by the municipal and province counts, but the station and municipal summaries are both internally inconsistent by the same 17 votes. |
 
@@ -59,6 +59,26 @@ province aggregates, which come from another count: in Sevilla the stations
 hold 16,683 more PSOE-A votes than the province total, while in Málaga the
 province has about 55,000 more voters than its stations. The station figures
 are published as the source gives them.
+
+The IECA publishes the same 1982 province totals as the API. Its residual
+row, *municipio sin especificar* (province total minus its municipalities),
+is negative in five of the eight provinces (for example, -31,780 party-list
+votes in Sevilla), so it is not the CERA vote. No official source checked
+gives the 1982 CERA records.
+
+## Official cross-check
+
+The IECA's Sistema de Información Multiterritorial de Andalucía (SIMA)
+publishes official municipal results of every election since 1982, sourced
+from the Consejería responsible for elections:
+[participation](https://www.juntadeandalucia.es/institutodeestadisticaycartografia/badea/operaciones/consulta/anual/22636?CodOper=b3_151&codConsulta=22636)
+and [votes per list](https://www.juntadeandalucia.es/institutodeestadisticaycartografia/badea/operaciones/consulta/anual/22639?CodOper=b3_151&codConsulta=22639).
+In 1982-2022 its party-list, blank and null votes equal the API municipal
+aggregates in every municipality but four (Sevilla 1990, Málaga 1996 and two
+in 2012); 2026 differs in 49 municipalities, which the IECA marks as
+provisional. Electorate and abstention differ elsewhere because the IECA
+counts CERA electors in some years. The IECA therefore confirms the
+municipal layer, but holds nothing the API lacks.
 
 ## Per-party distributions
 
