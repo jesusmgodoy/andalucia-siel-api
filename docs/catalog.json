@@ -1,0 +1,281 @@
+{
+  "version": "data-2026-12-20",
+  "edition": "2026-12-20",
+  "scope": "Parliament of Andalusia",
+  "source": "https://resultadoseleccionesandalucia.es/",
+  "source_legal": "https://resultadoseleccionesandalucia.es/aviso-legal.html",
+  "attribution": "Información obtenida del Portal de la Junta de Andalucía",
+  "repository": "https://github.com/jesusmgodoy/andalucia-siel-api",
+  "release_url": "https://github.com/jesusmgodoy/andalucia-siel-api/releases/tag/data-2026-12-20",
+  "corrections_applied": true,
+  "stations": 114943,
+  "station_quality": {
+    "ok": 111878,
+    "corrected": 2834,
+    "inconsistent": 183,
+    "incomplete": 48
+  },
+  "all": {
+    "filename": "andalusia-parliament-1982-2026.zip",
+    "url": "https://github.com/jesusmgodoy/andalucia-siel-api/releases/download/data-2026-12-20/andalusia-parliament-1982-2026.zip",
+    "bytes": 122292167,
+    "sha256": "c7ba2ea1c80baaf25d95390c17c702fc547b77adf2c8c223069c5820e4c9b686"
+  },
+  "elections": [
+    {
+      "election_type": 5,
+      "election": 202605,
+      "label": "17 May 2026",
+      "stations": 10403,
+      "cera_province_records": 8,
+      "station_quality": {
+        "ok": 10403
+      },
+      "corrections": {},
+      "coverage_complete": true,
+      "coverage_basis": "api_declared_count",
+      "failed_requests": 17,
+      "filename": "andalusia-parliament-202605.zip",
+      "url": "https://github.com/jesusmgodoy/andalucia-siel-api/releases/download/data-2026-12-20/andalusia-parliament-202605.zip",
+      "bytes": 11378360,
+      "sha256": "93f5204a2394426c5c74fbbab6ef0ade64472e792463a4024816c6e544614d0c"
+    },
+    {
+      "election_type": 5,
+      "election": 202206,
+      "label": "19 June 2022",
+      "stations": 10189,
+      "cera_province_records": 8,
+      "station_quality": {
+        "ok": 10185,
+        "incomplete": 4
+      },
+      "corrections": {},
+      "coverage_complete": true,
+      "coverage_basis": "official_physical_tables",
+      "failed_requests": 107,
+      "filename": "andalusia-parliament-202206.zip",
+      "url": "https://github.com/jesusmgodoy/andalucia-siel-api/releases/download/data-2026-12-20/andalusia-parliament-202206.zip",
+      "bytes": 11457367,
+      "sha256": "37db1252357af0a69fcbe2726a6ddf35e46b972bfcde7c98d86194204e2e047a"
+    },
+    {
+      "election_type": 5,
+      "election": 201812,
+      "label": "2 December 2018",
+      "stations": 10038,
+      "cera_province_records": 8,
+      "station_quality": {
+        "ok": 10035,
+        "corrected": 1,
+        "incomplete": 2
+      },
+      "corrections": {
+        "summary_omits_party_list_votes": 1
+      },
+      "coverage_complete": true,
+      "coverage_basis": "official_physical_tables",
+      "failed_requests": 102,
+      "filename": "andalusia-parliament-201812.zip",
+      "url": "https://github.com/jesusmgodoy/andalucia-siel-api/releases/download/data-2026-12-20/andalusia-parliament-201812.zip",
+      "bytes": 11123641,
+      "sha256": "20640cf4a0844ec1f7501c0d186d4f9f6d4e0b1b4cd6abde720aa74541e25d40"
+    },
+    {
+      "election_type": 5,
+      "election": 201503,
+      "label": "22 March 2015",
+      "stations": 9873,
+      "cera_province_records": 8,
+      "station_quality": {
+        "ok": 9871,
+        "incomplete": 2
+      },
+      "corrections": {},
+      "coverage_complete": true,
+      "coverage_basis": "api_declared_count",
+      "failed_requests": 102,
+      "filename": "andalusia-parliament-201503.zip",
+      "url": "https://github.com/jesusmgodoy/andalucia-siel-api/releases/download/data-2026-12-20/andalusia-parliament-201503.zip",
+      "bytes": 10723973,
+      "sha256": "ad9eb6a9031c3e14f56a9f396d2ce514484aa8de1b1d2a5fe111d6f6a0134844"
+    },
+    {
+      "election_type": 5,
+      "election": 201203,
+      "label": "25 March 2012",
+      "stations": 10631,
+      "cera_province_records": 8,
+      "station_quality": {
+        "ok": 10631
+      },
+      "corrections": {},
+      "coverage_complete": true,
+      "coverage_basis": "api_declared_count",
+      "failed_requests": 130,
+      "filename": "andalusia-parliament-201203.zip",
+      "url": "https://github.com/jesusmgodoy/andalucia-siel-api/releases/download/data-2026-12-20/andalusia-parliament-201203.zip",
+      "bytes": 11916220,
+      "sha256": "185811f68037370f6f2bad9983027aee8aa5b72713f1c6917996ec21fa105b68"
+    },
+    {
+      "election_type": 5,
+      "election": 200803,
+      "label": "9 March 2008",
+      "stations": 10367,
+      "cera_province_records": 8,
+      "station_quality": {
+        "ok": 10367
+      },
+      "corrections": {},
+      "coverage_complete": true,
+      "coverage_basis": "api_declared_count",
+      "failed_requests": 101,
+      "filename": "andalusia-parliament-200803.zip",
+      "url": "https://github.com/jesusmgodoy/andalucia-siel-api/releases/download/data-2026-12-20/andalusia-parliament-200803.zip",
+      "bytes": 9935324,
+      "sha256": "7fa415399add83cb34b524e200637f1c35492dfb748aa817a3c4422668da370a"
+    },
+    {
+      "election_type": 5,
+      "election": 200403,
+      "label": "14 March 2004",
+      "stations": 9620,
+      "cera_province_records": 8,
+      "station_quality": {
+        "ok": 9619,
+        "incomplete": 1
+      },
+      "corrections": {},
+      "coverage_complete": true,
+      "coverage_basis": "api_declared_count",
+      "failed_requests": 86,
+      "filename": "andalusia-parliament-200403.zip",
+      "url": "https://github.com/jesusmgodoy/andalucia-siel-api/releases/download/data-2026-12-20/andalusia-parliament-200403.zip",
+      "bytes": 9298290,
+      "sha256": "68d9cf7921198a9b35b7b71c281a8bcd8eabb497497273ad417817251c38fee2"
+    },
+    {
+      "election_type": 5,
+      "election": 200003,
+      "label": "12 March 2000",
+      "stations": 9179,
+      "cera_province_records": 8,
+      "station_quality": {
+        "ok": 9179
+      },
+      "corrections": {},
+      "coverage_complete": true,
+      "coverage_basis": "api_declared_count",
+      "failed_requests": 97,
+      "filename": "andalusia-parliament-200003.zip",
+      "url": "https://github.com/jesusmgodoy/andalucia-siel-api/releases/download/data-2026-12-20/andalusia-parliament-200003.zip",
+      "bytes": 8653444,
+      "sha256": "ab739d3847121fe7f8e8f3da712995d7d5a91240b7773af7b3617a6ef23bdc48"
+    },
+    {
+      "election_type": 5,
+      "election": 199603,
+      "label": "3 March 1996",
+      "stations": 7927,
+      "cera_province_records": 8,
+      "station_quality": {
+        "ok": 5116,
+        "corrected": 2811
+      },
+      "corrections": {
+        "station_holds_municipal_total": 35,
+        "summary_omits_party_list_votes": 2811
+      },
+      "coverage_complete": true,
+      "coverage_basis": "api_declared_count",
+      "failed_requests": 95,
+      "filename": "andalusia-parliament-199603.zip",
+      "url": "https://github.com/jesusmgodoy/andalucia-siel-api/releases/download/data-2026-12-20/andalusia-parliament-199603.zip",
+      "bytes": 7883361,
+      "sha256": "79e795753a490a76b8b91e8f39d69879bf5b2f20860a59130d3cf9419d1b6fad"
+    },
+    {
+      "election_type": 5,
+      "election": 199406,
+      "label": "12 June 1994",
+      "stations": 7580,
+      "cera_province_records": 8,
+      "station_quality": {
+        "ok": 7580
+      },
+      "corrections": {},
+      "coverage_complete": true,
+      "coverage_basis": "api_declared_count",
+      "failed_requests": 87,
+      "filename": "andalusia-parliament-199406.zip",
+      "url": "https://github.com/jesusmgodoy/andalucia-siel-api/releases/download/data-2026-12-20/andalusia-parliament-199406.zip",
+      "bytes": 7439280,
+      "sha256": "ab7cfdf485c37c18b90b88809eea85332860020bc7504a18f61b6b2bb1982838"
+    },
+    {
+      "election_type": 5,
+      "election": 199006,
+      "label": "23 June 1990",
+      "stations": 6651,
+      "cera_province_records": 8,
+      "station_quality": {
+        "ok": 6446,
+        "corrected": 22,
+        "inconsistent": 183
+      },
+      "corrections": {
+        "not_a_station": 1,
+        "single_inconsistent_station_derived": 10,
+        "station_holds_municipal_total": 1,
+        "summary_omits_party_list_votes": 3,
+        "summary_overstates_party_list_votes": 8
+      },
+      "coverage_complete": true,
+      "coverage_basis": "api_declared_count",
+      "failed_requests": 122,
+      "filename": "andalusia-parliament-199006.zip",
+      "url": "https://github.com/jesusmgodoy/andalucia-siel-api/releases/download/data-2026-12-20/andalusia-parliament-199006.zip",
+      "bytes": 8058527,
+      "sha256": "8162e8f6c5e5b659eea6b2cc5705f6428049c1bc38d7b9fce8faa2d46f2b815d"
+    },
+    {
+      "election_type": 5,
+      "election": 198606,
+      "label": "22 June 1986",
+      "stations": 6352,
+      "cera_province_records": 8,
+      "station_quality": {
+        "ok": 6320,
+        "incomplete": 32
+      },
+      "corrections": {},
+      "coverage_complete": true,
+      "coverage_basis": "api_declared_count",
+      "failed_requests": 148,
+      "filename": "andalusia-parliament-198606.zip",
+      "url": "https://github.com/jesusmgodoy/andalucia-siel-api/releases/download/data-2026-12-20/andalusia-parliament-198606.zip",
+      "bytes": 7191999,
+      "sha256": "8bc169cd34da7f5f36f9cb53e623d8fe1986dd0072c31e66c34c234f6f889b40"
+    },
+    {
+      "election_type": 5,
+      "election": 198205,
+      "label": "23 May 1982",
+      "stations": 6133,
+      "cera_province_records": 8,
+      "station_quality": {
+        "ok": 6126,
+        "incomplete": 7
+      },
+      "corrections": {},
+      "coverage_complete": true,
+      "coverage_basis": "api_declared_count",
+      "failed_requests": 140,
+      "filename": "andalusia-parliament-198205.zip",
+      "url": "https://github.com/jesusmgodoy/andalucia-siel-api/releases/download/data-2026-12-20/andalusia-parliament-198205.zip",
+      "bytes": 7268537,
+      "sha256": "efcc4a4511a61f4abaa66266541c7650c42eccda3f25dd16fa599d443b21b543"
+    }
+  ]
+}

@@ -61,10 +61,7 @@ gh release create data-2026-12-20 release-2026-12-20/*.zip \
   --title "Data edition 2026-12-20" --notes-file release-2026-12-20/README.md
 ```
 
-Then commit the new `docs/index.html` and `docs/catalog.json` to `main`. The
-first v2 release replaces the v1 page: remove `docs/catalogo.json`,
-`docs/CALIDAD.md`, `docs/LEEME.md` and `docs/REUTILIZACION.md` in the same
-commit, since only the v1 page links to them.
+Then commit the new `docs/index.html` and `docs/catalog.json` to `main`.
 
 ## Editions
 
