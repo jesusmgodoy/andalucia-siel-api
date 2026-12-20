@@ -177,7 +177,7 @@ class SielClient:
     max_rps: float = 6.0
     max_retries: int = 2
     connect_timeout: float = 10.0
-    read_timeout: float = 45.0
+    read_timeout: float = 120.0  # per-party province counts take ~45 s
     backoff: float = 1.0
     max_backoff: float = 30.0
     max_retry_after: float = 300.0

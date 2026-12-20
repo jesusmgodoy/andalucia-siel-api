@@ -31,15 +31,23 @@ import shutil
 import tempfile
 from collections import Counter
 from collections.abc import Iterator, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 from andalucia_siel import __version__
 from andalucia_siel.audit import classify_failures, reconcile_coverage
+from andalucia_siel.corrections import NOT_A_STATION, Correction, StationData, reconcile_area
 from andalucia_siel.crawl import count_path, summary_path
-from andalucia_siel.quality import Assessment, FetchStatus, QualityStatus, assess, classify_fetch
+from andalucia_siel.quality import (
+    Assessment,
+    FetchStatus,
+    QualityStatus,
+    assess,
+    classify_fetch,
+    is_count,
+)
 from andalucia_siel.store import Node, Store, StoredResponse, canonical
 
 LOCATION_FIELDS = [
@@ -67,7 +75,7 @@ FIGURE_FIELDS = [
     "blank_pct_of_valid",
     "party_list_votes",
 ]
-STATUS_FIELDS = ["fetch_status", "fetch_error", "quality_status", "quality_issues"]
+STATUS_FIELDS = ["fetch_status", "fetch_error", "quality_status", "quality_issues", "correction"]
 BASE_FIELDS = [
     "record_type",
     "election_type",
@@ -97,15 +105,56 @@ class ResultRecord:
     count_response: StoredResponse | None
     fetch_status: FetchStatus
     assessment: Assessment
+    correction: Correction | None = None
 
     @property
-    def votes(self) -> list[dict[str, Any]]:
+    def excluded(self) -> bool:
+        return self.correction is not None and NOT_A_STATION in self.correction.rules
+
+    @property
+    def source_votes(self) -> list[dict[str, Any]]:
         votes = self.count.get("votos") if isinstance(self.count, dict) else None
         return [v for v in votes if isinstance(v, dict)] if isinstance(votes, list) else []
 
     @property
+    def votes(self) -> list[dict[str, Any]]:
+        """Votes per party list, corrected when a verified correction applies."""
+        if self.correction is None:
+            return self.source_votes
+        corrected = self.correction.votes
+        valid = self.correction.summary.get("votosvalidos")
+        seats = {v.get("conjunto"): v.get("diputados") for v in self.source_votes}
+        order = [
+            party
+            for v in self.source_votes
+            if isinstance(party := v.get("conjunto"), str) and party in corrected
+        ]
+        order += sorted(set(corrected) - set(order), key=lambda p: (-corrected[p], p))
+        return [
+            {
+                "conjunto": party,
+                "numvotos": corrected[party],
+                "porcentajeVotos": round(corrected[party] / valid * 100, 2) if valid else None,
+                "diputados": seats.get(party),
+            }
+            for party in order
+        ]
+
+    @property
+    def summary_figures(self) -> dict[str, Any]:
+        if self.correction is not None:
+            return self.correction.summary
+        return self.summary if isinstance(self.summary, dict) else {}
+
+    @property
+    def quality_status(self) -> QualityStatus:
+        return QualityStatus.CORRECTED if self.correction else self.assessment.status
+
+    @property
     def party_votes_known(self) -> bool:
         """Whether a party list absent from this record truly got zero votes."""
+        if self.correction is not None:
+            return True
         return (
             self.fetch_status is FetchStatus.OK
             and self.assessment.status is not QualityStatus.INCOMPLETE
@@ -127,7 +176,7 @@ class ResultRecord:
         return " | ".join(errors) or None
 
     def base_row(self) -> dict[str, Any]:
-        s = self.summary if isinstance(self.summary, dict) else {}
+        s = self.summary_figures
         voters, electorate, valid = s.get("votostotales"), s.get("censo"), s.get("votosvalidos")
         context = self.node.context
         row: dict[str, Any] = {
@@ -137,8 +186,9 @@ class ResultRecord:
             **{field: context.get(field) for field in LOCATION_FIELDS},
             "fetch_status": self.fetch_status.value,
             "fetch_error": self.fetch_error,
-            "quality_status": self.assessment.status.value,
+            "quality_status": self.quality_status.value,
             "quality_issues": self.assessment.issues_text or None,
+            "correction": self._correction_text(),
             "electorate": electorate,
             "voters": voters,
             "abstentions": s.get("abstenciones"),
@@ -155,15 +205,29 @@ class ResultRecord:
             row["station"] = "CERA"
         return row
 
+    def _correction_text(self) -> str | None:
+        if self.correction is None:
+            return None
+        return f"{', '.join(self.correction.rules)}: {self.correction.note}"
+
     def to_json(self) -> dict[str, Any]:
+        correction = None
+        if self.correction is not None:
+            correction = {
+                "rules": list(self.correction.rules),
+                "notes": list(self.correction.notes),
+                "summary": self.correction.summary or None,
+                "votes": self.correction.votes or None,
+            }
         return {
             "record_type": self.record_type,
             "params": self.node.params,
             "context": self.node.context,
             "fetch_status": self.fetch_status.value,
             "fetch_error": self.fetch_error,
-            "quality_status": self.assessment.status.value,
+            "quality_status": self.quality_status.value,
             "quality_issues": list(self.assessment.issues),
+            "correction": correction,
             "summary_url": self.summary_response.url if self.summary_response else None,
             "count_url": self.count_response.url if self.count_response else None,
             "summary": self.summary,
@@ -211,6 +275,75 @@ def iter_records(store: Store, election_type: int, election: int) -> Iterator[Re
         yield build_record(store, "cera", node)
 
 
+def _aggregate(store: Store, level: str, node: Node) -> tuple[Any, dict[str, int] | None]:
+    summary = store.data(store.get(summary_path(level), node.params))
+    count = store.data(store.get(count_path(level), node.params))
+    votes = count.get("votos") if isinstance(count, dict) else None
+    if not isinstance(votes, list) or not all(
+        isinstance(v, dict) and isinstance(v.get("conjunto"), str) and is_count(v.get("numvotos"))
+        for v in votes
+    ):
+        return summary, None
+    return summary, {v["conjunto"]: v["numvotos"] for v in votes}
+
+
+def apply_corrections(
+    store: Store, election_type: int, election: int, records: list[ResultRecord]
+) -> list[ResultRecord]:
+    """Attach verified corrections to station records: by section, then municipality."""
+    stations = {station_key(r.node): r for r in records if r.record_type == "station"}
+
+    def data(key: tuple[Any, ...], found: Mapping[tuple[Any, ...], Correction]) -> StationData:
+        record, correction = stations[key], found.get(key)
+        if correction is not None:
+            return StationData(key, correction.summary, correction.votes)
+        votes = None
+        if record.count_response is not None and record.count_response.ok:
+            source = record.source_votes
+            if all(
+                isinstance(v.get("conjunto"), str) and is_count(v.get("numvotos")) for v in source
+            ):
+                votes = {v["conjunto"]: v["numvotos"] for v in source}
+        return StationData(key, record.summary if isinstance(record.summary, dict) else None, votes)
+
+    found: dict[tuple[Any, ...], Correction] = {}
+    for level, width in (("seccion", 4), ("municipio", 2)):
+        groups: dict[tuple[Any, ...], list[tuple[Any, ...]]] = {}
+        for key in stations:
+            groups.setdefault(key[:width], []).append(key)
+        label = "section" if level == "seccion" else "municipal"
+        for node in store.nodes(election_type, election, level):
+            p = node.params
+            area = (p["provincia"], p["municipio"], p.get("distrito"), str(p.get("seccion")))
+            keys = groups.get(area[:width])
+            if not keys:
+                continue
+            summary, votes = _aggregate(store, level, node)
+            stage = reconcile_area(
+                [data(k, found) for k in keys if k not in found or found[k].summary],
+                summary,
+                votes,
+                level=label,
+            )
+            for hashable, correction in stage.items():
+                key = cast(tuple[Any, ...], hashable)
+                if key in found and correction.summary:
+                    previous = found[key]
+                    correction = Correction(
+                        rules=tuple(dict.fromkeys(previous.rules + correction.rules)),
+                        summary=correction.summary,
+                        votes=correction.votes,
+                        notes=previous.notes + correction.notes,
+                    )
+                found[key] = correction
+    return [
+        replace(r, correction=found[station_key(r.node)])
+        if r.record_type == "station" and station_key(r.node) in found
+        else r
+        for r in records
+    ]
+
+
 def _open_csv(path: Path) -> Any:
     return gzip.open(path, "wt", encoding="utf-8", newline="")
 
@@ -230,8 +363,12 @@ def export_election(
     output: Path,
     *,
     references: Mapping[str, Any] | None = None,
+    corrections: bool = True,
 ) -> dict[str, Any]:
     """Write the election's files and return its manifest.
+
+    With ``corrections`` (the default), verified corrections of known source
+    errors are applied to the tables; the original responses are kept as-is.
 
     Files are built in a temporary folder and moved into place at the end, the
     manifest last, so an interrupted export never leaves a mix of old and new.
@@ -239,7 +376,9 @@ def export_election(
     target = Path(output) / f"{election_type}-{election}"
     target.parent.mkdir(parents=True, exist_ok=True)
     records = list(iter_records(store, election_type, election))
-    tabular = [r for r in records if r.record_type != "cera_andalusia"]
+    if corrections:
+        records = apply_corrections(store, election_type, election, records)
+    tabular = [r for r in records if r.record_type != "cera_andalusia" and not r.excluded]
     parties = sorted({v["conjunto"] for r in tabular for v in r.votes if v.get("conjunto")})
 
     with tempfile.TemporaryDirectory(prefix=".export-", dir=target.parent) as temp:
@@ -283,10 +422,18 @@ def export_election(
             json.dumps(issues, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
         )
 
-        stations = [r for r in records if r.record_type == "station"]
+        stations = [r for r in records if r.record_type == "station" and not r.excluded]
+        excluded = [r for r in records if r.excluded]
         cera = [r for r in records if r.record_type == "cera"]
-        coverage = reconcile_coverage(store, election_type, election, references or {})
-        quality = Counter(r.assessment.status.value for r in stations)
+        coverage = reconcile_coverage(
+            store,
+            election_type,
+            election,
+            references or {},
+            excluded=[r.node.params for r in excluded],
+        )
+        quality = Counter(r.quality_status.value for r in stations)
+        applied = Counter(rule for r in records if r.correction for rule in r.correction.rules)
         manifest = {
             "election_type": election_type,
             "election": election,
@@ -307,6 +454,15 @@ def export_election(
                 ),
             },
             "source_issue_counts": issues["by_category"],
+            "corrections": {
+                "applied": corrections,
+                "by_rule": dict(sorted(applied.items())),
+                "excluded_stations": [
+                    {**r.node.context, "reason": r.correction.note}
+                    for r in excluded
+                    if r.correction is not None
+                ],
+            },
             "data_complete": coverage["coverage_complete"]
             and quality.get(QualityStatus.INCOMPLETE.value, 0) == 0,
             "files": [

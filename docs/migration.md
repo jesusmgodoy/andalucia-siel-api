@@ -5,10 +5,15 @@ that the project defines. Names that come from the SIEL API itself (request
 parameters such as `fconvocatoria`, and response fields such as `censo` or
 `votostotales`) are unchanged inside the raw responses.
 
-The figures are the same: the v2 code rebuilds the published v1 edition
-(`datos-2026-10-21-v1`) offline from its original responses, and every polling
-station, CERA record, figure, party-list vote and status matches. See
+The source figures are the same: the v2 code rebuilds the published v1 edition
+(`datos-2026-10-21-v1`) offline from its original responses and, with
+`--no-corrections`, every polling station, CERA record, figure, party-list vote
+and status matches. See
 [`scripts/validate_against_v1.py`](../scripts/validate_against_v1.py).
+
+By default v2 also applies [verified corrections](corrections.md) of known
+source errors: 2,847 stations across six elections, each one checked against
+the source's own section or municipal totals.
 
 ## Commands
 
@@ -50,6 +55,7 @@ station, CERA record, figure, party-list vote and status matches. See
 | `mesa_clave`, `mesa_valor` | `station_code`, `station` |
 | `estado_descarga`, `error_descarga` | `fetch_status`, `fetch_error` |
 | `estado_calidad`, `incidencias_calidad` | `quality_status`, `quality_issues` |
+| (new) | `correction`: explanation of a verified correction, see [corrections](corrections.md) |
 | `censo`, `votantes`, `abstenciones` | `electorate`, `voters`, `abstentions` |
 | `participacion_pct`, `abstencion_pct` | `turnout_pct`, `abstention_pct` |
 | `votos_nulos`, `nulos_pct_votantes` | `null_votes`, `null_pct_of_voters` |
@@ -67,6 +73,7 @@ Party-list columns keep the literal names returned by the API.
 | `ok` | `ok` |
 | `inconsistente` | `inconsistent` |
 | `incompleto` | `incomplete` |
+| (new) | `corrected` |
 | `mesa_no_disponible` | `summary_unavailable` |
 | `escrutinio_no_disponible` | `count_unavailable` |
 | `resumen_cero_sin_escrutinio` | `zero_summary_without_count` |

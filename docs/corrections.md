@@ -1,0 +1,56 @@
+# Verified corrections
+
+The SIEL API publishes every result twice: once per polling station, and once
+as aggregates for each census section and municipality. A few station figures
+are wrong in systematic ways. The exporter corrects a station only when the
+correction makes every station of the area add up **exactly** to the source's
+own aggregate: voters, null, valid, blank and party-list votes, and the votes
+of every party list. If the area does not reconcile, nothing in it changes.
+
+- Corrected rows have `quality_status = corrected` and explain the change in
+  the `correction` column, with the original source value.
+- `records.ndjson.gz` keeps the original summary and count next to the
+  corrected figures; `responses.ndjson.gz` is never modified.
+- `siel export --no-corrections` writes the source figures as they are, which
+  is what the v1 editions published.
+
+## Rules
+
+| Rule | What the source does | Correction |
+|---|---|---|
+| `summary_omits_party_list_votes` | The station summary leaves out the votes of one party list that its vote count includes, and counts them as abstention. | The missing votes are added back to voters, valid and party-list votes. |
+| `station_holds_municipal_total` | One station reports the municipality's total for a party list instead of its own votes. | Its votes are the municipal total minus the other stations. |
+| `missing_station_derived` | A station's summary declares zero votes and its vote count fails (HTTP 500). | Its figures are the section (or municipal) aggregate minus the other stations. The electorates must add up too. |
+| `not_a_station` | A catalog entry with zero votes and no count, while the municipality declares one station fewer and its electorate matches the other stations exactly. | The entry is left out of the tables and listed in the manifest. |
+
+Each rule is tried first against the census section, then against the
+municipality.
+
+## What they fix
+
+| Election | Corrected stations | Cause |
+|---|---|---|
+| 1986 | 25 of 32 zero-vote stations | `missing_station_derived` |
+| 1990 | 3 inconsistent stations, 1 catalog entry | `summary_omits_party_list_votes`, `not_a_station` (Villamanrique de la Condesa, district 2, section 0002, station B) |
+| 1996 | all 2,811 inconsistent stations | In each of five provinces, the station summaries leave out one party list: PSOE-A in Málaga, UAD in Cádiz, UC in Granada, FEA in Jaén and PH in Sevilla. In 35 municipalities of Málaga one station also reports the municipal PSOE-A total. After correction, stations plus CERA match the official province totals exactly (Málaga: 689,150 voters, 270,977 PSOE-A votes). |
+| 2015 | 2 of 2 zero-vote stations | `missing_station_derived` |
+| 2018 | 2 of 2 zero-vote stations | `missing_station_derived` |
+| 2022 | 4 of 4 zero-vote stations | `missing_station_derived` |
+
+With the duplicate entry removed, 1990 coverage is verified: the Andalusia-wide
+count (6,659) is the 6,651 stations plus one CERA table per province, the same
+pattern as 2018 and 2022, where official physical-table counts confirm it.
+
+## What remains
+
+These cannot be resolved from the source, because no independent figure exists
+to tell which value is right. They stay flagged.
+
+| Election | Stations | Issue |
+|---|---|---|
+| 1982 | 7 | More voters than electors. The section and municipal aggregates are plain sums of the same stations. |
+| 1982 | 8 CERA records | HTTP 500. Province totals in 1982 are not stations plus CERA, so CERA cannot be derived. |
+| 1986 | 7 | Zero-vote stations without count where two stations of the same area fail. |
+| 1990 | 202 | Party-list votes do not add up to the summary. The municipal aggregates of 1990 come from a different count (180 municipalities differ), so they cannot arbitrate. |
+| 2004 | 1 | More voters than electors (Almería, district 7, section 0003, station A). |
+| 2018 | 1 | Córdoba, district 9, section 0018, station B: party votes are confirmed by the municipal and province counts, but the station and municipal summaries are both internally inconsistent by the same 17 votes. |
