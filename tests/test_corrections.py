@@ -251,3 +251,12 @@ def test_summary_with_extra_votes_is_kept_if_the_aggregate_disagrees() -> None:
     a = StationData("A", figures(400, 300), {"X": 300})
     b = StationData("B", figures(300, 250), {"X": 240})
     assert reconcile_area([a, b], figures(700, 550, stations=2), {"X": 540}) == {}
+
+
+def test_official_municipal_summary_replaces_an_inconsistent_aggregate() -> None:
+    from andalucia_siel.export import _summary_consistent
+
+    good = figures(700, 550)
+    assert _summary_consistent(good)
+    assert not _summary_consistent({**good, "votostotales": 533})
+    assert not _summary_consistent(None)

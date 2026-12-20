@@ -34,6 +34,7 @@ municipality.
 |---|---|---|
 | 1990 | 22 inconsistent stations, 1 catalog entry | `single_inconsistent_station_derived` (10, e.g. a PSOE-A count of 88 that the municipality confirms as 188), `summary_overstates_party_list_votes` (8), `summary_omits_party_list_votes` (3), `station_holds_municipal_total` (1), `not_a_station` (Villamanrique de la Condesa, district 2, section 0002, station B) |
 | 1996 | all 2,811 inconsistent stations | In each of five provinces, the station summaries leave out one party list: PSOE-A in Málaga, UAD in Cádiz, UC in Granada, FEA in Jaén and PH in Sevilla. In 35 municipalities of Málaga one station also reports the municipal PSOE-A total. After correction, stations plus CERA match the API's province totals exactly (Málaga: 689,150 voters, 270,977 PSOE-A votes). |
+| 2018 | 1 inconsistent station | Córdoba, district 9, section 0018, station B: `summary_omits_party_list_votes` (17 votes). The API municipal summary is itself inconsistent by the same 17 votes, so the station is verified against the official IECA municipal results, which are consistent (157,981 voters). |
 
 With the duplicate entry removed, 1990 coverage is verified: the Andalusia-wide
 count (6,659) is the 6,651 stations plus one CERA table per province, the same
@@ -51,7 +52,6 @@ to tell which value is right. They stay flagged.
 | 1986, 2015, 2018, 2022 | 32, 2, 2, 4 | Zero votes and no count. Every aggregate (section, district, municipality, province) is exactly the sum of the other stations, so the source holds these votes nowhere. The official municipal results published by the IECA (see below) match these aggregates as well. The neighbouring stations' turnout is normal for their own electorate, so the votes were not merged into them either. |
 | 1990 | 183 | Party-list votes do not add up to the summary. The municipal aggregates of 1990 come partly from a different count (143 municipalities whose stations are all consistent still differ), so they only arbitrate where they confirm half of the station's own data. The IECA's official municipal results equal these aggregates, so they add no new information. |
 | 2004 | 1 | More voters than electors (Almería, district 7, section 0003, station A). |
-| 2018 | 1 | Córdoba, district 9, section 0018, station B: party votes are confirmed by the municipal and province counts, but the station and municipal summaries are both internally inconsistent by the same 17 votes. |
 
 ## Source note on 1982
 
@@ -79,7 +79,9 @@ aggregates in every municipality but four (Sevilla 1990, Málaga 1996 and two
 in 2012); 2026 differs in 49 municipalities, which the IECA marks as
 provisional. Electorate and abstention differ elsewhere because the IECA
 counts CERA electors in some years. The IECA therefore confirms the
-municipal layer, but holds nothing the API lacks.
+municipal layer. Where the API municipal summary is internally inconsistent
+(only Córdoba 2018 in all 13 elections), the IECA figure is stored in
+`references.json` and used as the target instead.
 
 ## Per-party distributions
 
