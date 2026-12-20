@@ -1,76 +1,140 @@
-"""Checks on source data; never repair or impute the original figures."""
+"""Quality checks on SIEL results.
+
+These checks describe the source data; they never correct, impute or drop it.
+Verified corrections are a separate step (``andalucia_siel.corrections``).
+Every result pairs a turnout summary (``resumen``) with a vote count per party
+list (``escrutinio``) for the same territorial scope.
+"""
+
 from __future__ import annotations
 
+from collections.abc import Mapping
+from dataclasses import dataclass
+from enum import StrEnum
 from typing import Any
 
 
-def assess_record(record: dict[str, Any]) -> dict[str, Any]:
+class QualityStatus(StrEnum):
+    OK = "ok"
+    """Passed every check. This is not a comparison against official records."""
+    INCONSISTENT = "inconsistent"
+    """Complete, but the figures do not add up or the identity does not match."""
+    INCOMPLETE = "incomplete"
+    """A response is missing, or required values are absent or invalid."""
+    CORRECTED = "corrected"
+    """A known source error, fixed only because the result then adds up exactly
+    to the source's own aggregate for the area (see ``corrections``)."""
+
+
+class FetchStatus(StrEnum):
+    OK = "ok"
+    SUMMARY_UNAVAILABLE = "summary_unavailable"
+    COUNT_UNAVAILABLE = "count_unavailable"
+    ZERO_SUMMARY_WITHOUT_COUNT = "zero_summary_without_count"
+    """The summary declares zero votes but the count failed: total abstention is
+    not proven, so no zero is recorded for any party list."""
+    CERA_UNAVAILABLE = "cera_unavailable"
+
+
+@dataclass(frozen=True)
+class Assessment:
+    status: QualityStatus
+    issues: tuple[str, ...] = ()
+
+    @property
+    def issues_text(self) -> str:
+        return " | ".join(self.issues)
+
+
+#: ``total = sum(parts)`` identities that every summary must satisfy.
+SUMMARY_IDENTITIES: tuple[tuple[str, tuple[str, ...]], ...] = (
+    ("censo", ("votostotales", "abstenciones")),
+    ("votostotales", ("votosvalidos", "votosnulos")),
+    ("votosvalidos", ("votosblanco", "votoscandidatura")),
+)
+
+#: Identity fields compared by ``valor`` instead of ``clave``.
+VALUE_KEYED = frozenset({"seccion", "mesa"})
+
+
+def is_count(value: Any) -> bool:
+    """True for a non-negative integer (``bool`` excluded)."""
+    return isinstance(value, int) and not isinstance(value, bool) and value >= 0
+
+
+def classify_fetch(
+    *, cera: bool, summary_ok: bool, count_ok: bool, summary: Mapping[str, Any] | None
+) -> FetchStatus:
+    """Describe which of the two responses of a result could be fetched."""
+    if summary_ok and count_ok:
+        return FetchStatus.OK
+    if cera:
+        return FetchStatus.CERA_UNAVAILABLE
+    if not summary_ok:
+        return FetchStatus.SUMMARY_UNAVAILABLE
+    if summary and summary.get("votostotales") == 0 and summary.get("votoscandidatura") == 0:
+        return FetchStatus.ZERO_SUMMARY_WITHOUT_COUNT
+    return FetchStatus.COUNT_UNAVAILABLE
+
+
+def assess(
+    summary: Any,
+    count: Any,
+    expected_identity: Mapping[str, Any],
+    *,
+    fetch_status: FetchStatus = FetchStatus.OK,
+) -> Assessment:
+    """Check a summary/count pair against its request and against itself.
+
+    ``expected_identity`` holds the request parameters; each must be echoed in
+    the ``idescrutinio`` block of both responses.
+    """
     issues: list[str] = []
-    incomplete = False
-    summary = record.get("resumen") if isinstance(record.get("resumen"), dict) else {}
-    scrutiny = record.get("escrutinio") if isinstance(record.get("escrutinio"), dict) else {}
-    params = record.get("source", {}).get("params", {})
-    context = record.get("context", {})
-    if "provincia_clave" in context:
-        params = {"cautonoma": 1, "tconvocatoria": context.get("tconvocatoria"),
-                  "fconvocatoria": context.get("fconvocatoria")}
-        if context.get("ambito") != "cautonoma":
-            params["provincia"] = context.get("provincia_clave")
-        if "mesa_valor" in context:
-            params.update({"municipio": context.get("municipio_clave"),
-                           "distrito": context.get("distrito_clave"),
-                           "seccion": context.get("seccion_valor"), "mesa": context.get("mesa_valor")})
-    for name, payload in (("resumen", summary), ("escrutinio", scrutiny)):
-        identity = payload.get("idescrutinio") if isinstance(payload.get("idescrutinio"), dict) else {}
-        for key, expected in params.items():
+    incomplete = fetch_status is not FetchStatus.OK
+    summary = summary if isinstance(summary, dict) else {}
+    count = count if isinstance(count, dict) else {}
+
+    for name, payload in (("summary", summary), ("count", count)):
+        identity = payload.get("idescrutinio")
+        identity = identity if isinstance(identity, dict) else {}
+        for key, expected in expected_identity.items():
             actual = identity.get(key)
             if isinstance(actual, dict):
-                actual = actual.get("valor" if key in {"mesa", "seccion"} else "clave")
+                actual = actual.get("valor" if key in VALUE_KEYED else "clave")
             if actual is None:
                 incomplete = True
-                issues.append(f"{name}: falta identidad {key}")
+                issues.append(f"{name}: missing identity {key}")
             elif str(actual) != str(expected):
-                issues.append(f"{name}: identidad {key}={actual!r}, esperada {expected!r}")
+                issues.append(f"{name}: identity {key}={actual!r}, expected {expected!r}")
 
-    for total, parts in (
-        ("censo", ("votostotales", "abstenciones")),
-        ("votostotales", ("votosvalidos", "votosnulos")),
-        ("votosvalidos", ("votosblanco", "votoscandidatura")),
-    ):
-        values = [summary.get(k) for k in (total, *parts)]
-        if not all(isinstance(v, int) and not isinstance(v, bool) and v >= 0 for v in values):
+    for total, parts in SUMMARY_IDENTITIES:
+        values = [summary.get(field) for field in (total, *parts)]
+        if not all(is_count(value) for value in values):
             incomplete = True
-            issues.append(f"campos ausentes o inválidos: {total}, {', '.join(parts)}")
+            issues.append(f"missing or invalid fields: {total}, {', '.join(parts)}")
         elif values[0] != sum(values[1:]):
             issues.append(f"{total}={values[0]} != {'+'.join(parts)}={sum(values[1:])}")
 
-    votes = scrutiny.get("votos")
-    if not isinstance(votes, list) or any(
-        not isinstance(v, dict) or not v.get("conjunto")
-        or not isinstance(v.get("numvotos"), int) or isinstance(v.get("numvotos"), bool)
-        or v["numvotos"] < 0 for v in (votes if isinstance(votes, list) else [])
+    votes = count.get("votos")
+    if not isinstance(votes, list) or not all(
+        isinstance(vote, dict) and vote.get("conjunto") and is_count(vote.get("numvotos"))
+        for vote in votes
     ):
         incomplete = True
-        issues.append("lista de votos ausente o inválida")
+        issues.append("vote list missing or invalid")
     else:
-        names = [v["conjunto"] for v in votes]
+        names = [vote["conjunto"] for vote in votes]
         if len(names) != len(set(names)):
-            issues.append("candidaturas duplicadas")
-        total = sum(v["numvotos"] for v in votes)
-        if total != summary.get("votoscandidatura"):
-            issues.append(f"suma de candidaturas={total} != votoscandidatura={summary.get('votoscandidatura')}")
-    # Older archives synthesized an empty scrutiny from a zero summary after
-    # HTTP failure. Keep those bytes, but never certify the fabricated vote list.
-    if (record.get("estado_descarga") == "ok_sin_votos"
-            and any("escrutinio" in str(e.get("endpoint", "")) for e in (record.get("errors") or []) if isinstance(e, dict))):
-        incomplete = True
-        issues.append("resumen a cero sin escrutinio original; cero real no verificado")
-    if record.get("estado_descarga", "ok") not in {"ok", "ok_sin_votos"}:
-        incomplete = True
-    state = "incompleto" if incomplete else "inconsistente" if issues else "ok"
-    return {"estado_calidad": state, "incidencias_calidad": " | ".join(issues) or None}
+            issues.append("duplicated party lists")
+        total_votes = sum(vote["numvotos"] for vote in votes)
+        declared = summary.get("votoscandidatura")
+        if total_votes != declared:
+            issues.append(f"sum of party-list votes={total_votes} != votoscandidatura={declared}")
 
-
-def retryable_record(record: dict[str, Any]) -> bool:
-    return (record.get("estado_descarga", "ok") not in {"ok", "ok_sin_votos"}
-            or assess_record(record)["estado_calidad"] == "incompleto")
+    if incomplete:
+        status = QualityStatus.INCOMPLETE
+    elif issues:
+        status = QualityStatus.INCONSISTENT
+    else:
+        status = QualityStatus.OK
+    return Assessment(status, tuple(issues))

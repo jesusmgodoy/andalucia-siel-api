@@ -1,5 +1,5 @@
 [Unit]
-Description=Archivo de resultados SIEL de Andalucía y referendos
+Description=Archive Andalusian election results from the SIEL API
 Wants=network-online.target
 After=network-online.target
 StartLimitIntervalSec=0
@@ -9,8 +9,10 @@ Type=simple
 User=ubuntu
 Group=ubuntu
 WorkingDirectory=/home/ubuntu/elecciones-andalucia
-ExecStart=/home/ubuntu/elecciones-andalucia/.venv/bin/python -u /home/ubuntu/elecciones-andalucia/scripts/archive_siel.py --output /home/ubuntu/elecciones-andalucia/data --workers 6 --max-rps 6 --reserve-gib 20
+ExecStart=/home/ubuntu/elecciones-andalucia/.venv/bin/siel archive --type all --data /home/ubuntu/elecciones-andalucia/data --workers 6 --max-rps 6
+# Exit code 130 means a clean stop (SIGTERM); the next start resumes.
 Restart=on-failure
+SuccessExitStatus=130
 RestartSec=300
 TimeoutStopSec=90
 KillMode=control-group
