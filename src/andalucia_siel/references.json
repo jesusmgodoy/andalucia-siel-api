@@ -41,5 +41,23 @@
     },
     "source": "https://www.juntadeandalucia.es/presidencia/portavoz/gobiernoaldia/173154/Eleccionesandaluzas/19J/EliasBendodo/Dispositivoelectoral",
     "published_at": "2022-06-17"
+  },
+  "election_days": {
+    "source": "https://www.parlamentodeandalucia.es/ (legislatures and election dates)",
+    "5": {
+      "198205": "1982-05-23",
+      "198606": "1986-06-22",
+      "199006": "1990-06-23",
+      "199406": "1994-06-12",
+      "199603": "1996-03-03",
+      "200003": "2000-03-12",
+      "200403": "2004-03-14",
+      "200803": "2008-03-09",
+      "201203": "2012-03-25",
+      "201503": "2015-03-22",
+      "201812": "2018-12-02",
+      "202206": "2022-06-19",
+      "202605": "2026-05-17"
+    }
   }
 }

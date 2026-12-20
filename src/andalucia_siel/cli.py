@@ -10,6 +10,7 @@ import math
 import signal
 import sys
 from collections.abc import Iterator, Sequence
+from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import Any
 
@@ -24,6 +25,7 @@ from andalucia_siel.crawl import (
 )
 from andalucia_siel.export import export_election
 from andalucia_siel.http import Cancelled, SielClient, validate_catalog, validate_object
+from andalucia_siel.package import ReleaseError, build_release
 from andalucia_siel.spec import ApiSpec, SpecError
 from andalucia_siel.store import Store
 
@@ -147,6 +149,36 @@ def build_parser() -> argparse.ArgumentParser:
         "--no-corrections",
         action="store_true",
         help="export the source figures as they are, without verified corrections",
+    )
+
+    package = commands.add_parser(
+        "package",
+        parents=[data],
+        help="build a data release (ZIPs, catalog, checksums, guide), offline",
+        description="Export the archived elections and build a reproducible data release: "
+        "one ZIP per election, one with every election, catalog.json, SHA256SUMS.txt and "
+        "the data guide.",
+    )
+    package.add_argument("--output", type=Path, required=True, help="new, empty release folder")
+    package.add_argument(
+        "--edition",
+        type=date.fromisoformat,
+        default=None,
+        metavar="YYYY-MM-DD",
+        help="edition date, used for the file timestamps (default: today)",
+    )
+    package.add_argument(
+        "--version-name",
+        dest="version_name",
+        help="release tag, also used in the download URLs (default: data-<edition>)",
+    )
+    package.add_argument(
+        "--site", type=Path, help="also write the download page and catalog here, e.g. docs"
+    )
+    package.add_argument(
+        "--no-corrections",
+        action="store_true",
+        help="package the source figures as they are, without verified corrections",
     )
 
     commands.add_parser("status", parents=[data], help="summarise the archive, offline")
@@ -304,6 +336,36 @@ def run_export(args: argparse.Namespace) -> int:
     return 0
 
 
+def run_package(args: argparse.Namespace) -> int:
+    edition = args.edition or datetime.now(UTC).date()
+    version = args.version_name or f"data-{edition.isoformat()}"
+    with open_existing(args.data) as store:
+        pairs = archived_elections(store, args.election)
+        if not pairs:
+            raise UsageError("no matching election in the archive")
+        try:
+            catalog = build_release(
+                store,
+                args.output,
+                pairs,
+                version=version,
+                edition=edition,
+                references=references(),
+                corrections=not args.no_corrections,
+                site=args.site,
+            )
+        except ReleaseError as exc:
+            raise UsageError(str(exc)) from None
+    for item in catalog["elections"]:
+        print(f"{item['filename']}: {item['stations']} polling stations, {item['station_quality']}")
+    print(f"{catalog['all']['filename']}: {catalog['stations']} polling stations")
+    print(
+        f"Release {version} written to {args.output}"
+        + (f"; page in {args.site}" if args.site else "")
+    )
+    return 0
+
+
 def run_status(args: argparse.Namespace) -> int:
     with open_existing(args.data) as store:
         for election_type, election in archived_elections(store, args.election):
@@ -344,6 +406,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     commands = {
         "archive": run_archive,
         "export": run_export,
+        "package": run_package,
         "status": run_status,
         "elections": run_elections,
     }
