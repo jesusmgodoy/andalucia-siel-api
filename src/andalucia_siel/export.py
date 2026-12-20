@@ -26,6 +26,7 @@ import base64
 import csv
 import gzip
 import hashlib
+import io
 import json
 import shutil
 import tempfile
@@ -377,7 +378,13 @@ def apply_corrections(
 
 
 def _open_csv(path: Path) -> Any:
-    return gzip.open(path, "wt", encoding="utf-8", newline="")
+    return _gzip_text(path, newline="")
+
+
+def _gzip_text(path: Path, newline: str | None = None) -> io.TextIOWrapper:
+    """A text stream into a gzip file with no timestamp, so equal data gives equal bytes."""
+    raw = gzip.GzipFile(path, "wb", mtime=0)
+    return io.TextIOWrapper(raw, encoding="utf-8", newline=newline)
 
 
 def _sha256(path: Path) -> str:
@@ -396,8 +403,12 @@ def export_election(
     *,
     references: Mapping[str, Any] | None = None,
     corrections: bool = True,
+    generated_at: str | None = None,
 ) -> dict[str, Any]:
     """Write the election's files and return its manifest.
+
+    ``generated_at`` fixes the manifest timestamp, so that a release built twice
+    from the same archive is byte-identical; by default it is the current time.
 
     With ``corrections`` (the default), verified corrections of known source
     errors are applied to the tables; the original responses are kept as-is.
@@ -441,11 +452,11 @@ def export_election(
                             "seats": vote.get("diputados"),
                         }
                     )
-        with gzip.open(folder / "records.ndjson.gz", "wt", encoding="utf-8") as stream:
+        with _gzip_text(folder / "records.ndjson.gz") as stream:
             for record in records:
                 stream.write(canonical(record.to_json()) + "\n")
         response_count = 0
-        with gzip.open(folder / "responses.ndjson.gz", "wt", encoding="utf-8") as stream:
+        with _gzip_text(folder / "responses.ndjson.gz") as stream:
             for response in store.responses(election_type=election_type, election=election):
                 response_count += 1
                 stream.write(canonical(_response_json(store, response)) + "\n")
@@ -469,7 +480,7 @@ def export_election(
         manifest = {
             "election_type": election_type,
             "election": election,
-            "generated_at": datetime.now(UTC).isoformat(timespec="seconds"),
+            "generated_at": generated_at or datetime.now(UTC).isoformat(timespec="seconds"),
             "exporter": f"andalucia-siel {__version__}",
             "coverage": coverage,
             "counts": {

@@ -34,7 +34,7 @@ Data = "https://jesusmgodoy.github.io/andalucia-siel-api/"
 Issues = "https://github.com/jesusmgodoy/andalucia-siel-api/issues"
 
 [tool.setuptools.package-data]
-andalucia_siel = ["py.typed", "references.json"]
+andalucia_siel = ["py.typed", "references.json", "templates/*"]
 
 [tool.setuptools.dynamic]
 version = { attr = "andalucia_siel.__version__" }

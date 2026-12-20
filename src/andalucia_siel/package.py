@@ -1,0 +1,320 @@
+"""Build a data release from the archive.
+
+A release holds one ZIP per election, a ZIP with every election, a catalog with
+the figures and SHA-256 hash of each file, a ``SHA256SUMS.txt`` and the data
+guide. Every number in the guide and on the download page is computed from the
+exports, never typed by hand.
+
+Builds are reproducible: given the same archive, version and edition date, the
+files are byte-identical (fixed timestamps, sorted entries, no gzip mtime).
+"""
+
+from __future__ import annotations
+
+import hashlib
+import html
+import json
+import shutil
+import tempfile
+import zipfile
+from collections import Counter
+from collections.abc import Iterable, Mapping, Sequence
+from datetime import date
+from importlib import resources
+from pathlib import Path
+from typing import Any
+
+from andalucia_siel.export import export_election
+from andalucia_siel.store import Store
+
+REPOSITORY = "jesusmgodoy/andalucia-siel-api"
+SOURCE = "https://resultadoseleccionesandalucia.es/"
+SOURCE_LEGAL = "https://resultadoseleccionesandalucia.es/aviso-legal.html"
+ATTRIBUTION = "Información obtenida del Portal de la Junta de Andalucía"
+TYPE_NAMES = {5: "parliament", 1: "referendum"}
+TYPE_TITLES = {5: "Parliament of Andalusia", 1: "Andalusian referendums"}
+GUIDES = ("README.md", "REUSE.md")
+QUALITY_ORDER = ("ok", "corrected", "inconsistent", "incomplete")
+MONTHS = (
+    "January", "February", "March", "April", "May", "June",
+    "July", "August", "September", "October", "November", "December",
+)  # fmt: skip
+
+
+class ReleaseError(Exception):
+    """The release cannot be built as asked."""
+
+
+def release_url(version: str) -> str:
+    return f"https://github.com/{REPOSITORY}/releases/download/{version}/"
+
+
+def election_label(election_type: int, election: int, references: Mapping[str, Any]) -> str:
+    """The polling day in English, e.g. "17 May 2026"; the month if the day is unknown."""
+    days = (references.get("election_days") or {}).get(str(election_type)) or {}
+    day = days.get(str(election))
+    if day:
+        parsed = date.fromisoformat(day)
+        return f"{parsed.day} {MONTHS[parsed.month - 1]} {parsed.year}"
+    return f"{MONTHS[election % 100 - 1]} {election // 100}"
+
+
+def file_name(election_type: int, election: int | None = None, span: str = "") -> str:
+    name = TYPE_NAMES.get(election_type, f"type-{election_type}")
+    return f"andalusia-{name}-{election if election is not None else span}.zip"
+
+
+def sha256(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        for block in iter(lambda: stream.read(1 << 20), b""):
+            digest.update(block)
+    return digest.hexdigest()
+
+
+def write_zip(target: Path, entries: Iterable[tuple[str, Path]], edition: date) -> None:
+    """A ZIP with fixed timestamps and sorted entries; gzip members are stored as-is."""
+    stamp = (edition.year, edition.month, edition.day, 0, 0, 0)
+    with zipfile.ZipFile(target, "w") as archive:
+        for name, source in sorted(entries):
+            info = zipfile.ZipInfo(name, date_time=stamp)
+            info.external_attr = 0o644 << 16
+            info.compress_type = (
+                zipfile.ZIP_STORED if name.endswith(".gz") else zipfile.ZIP_DEFLATED
+            )
+            with source.open("rb") as reader, archive.open(info, "w") as writer:
+                shutil.copyfileobj(reader, writer, 1 << 20)
+
+
+def _template(name: str) -> str:
+    return resources.files("andalucia_siel").joinpath("templates", name).read_text("utf-8")
+
+
+def _fill(template: str, values: Mapping[str, str]) -> str:
+    for key, value in values.items():
+        template = template.replace("{{" + key + "}}", value)
+    if "{{" in template:
+        start = template.index("{{")
+        raise ReleaseError(f"unfilled placeholder {template[start : start + 30]!r}")
+    return template
+
+
+def _number(value: int) -> str:
+    return f"{value:,}"
+
+
+def _plural(n: int, word: str) -> str:
+    return f"{_number(n)} {word}{'' if n == 1 else 's'}"
+
+
+def _size(n: int) -> str:
+    return f"{n / 1e6:.0f} MB" if n >= 1e6 else f"{max(n / 1e3, 1):.0f} kB"
+
+
+def _quality(counts: Mapping[str, int]) -> list[tuple[str, int]]:
+    known = [(k, counts[k]) for k in QUALITY_ORDER if counts.get(k)]
+    return known + sorted((k, v) for k, v in counts.items() if k not in QUALITY_ORDER and v)
+
+
+def build_release(
+    store: Store,
+    output: Path,
+    pairs: Sequence[tuple[int, int]],
+    *,
+    version: str,
+    edition: date,
+    references: Mapping[str, Any],
+    corrections: bool = True,
+    base_url: str | None = None,
+    site: Path | None = None,
+) -> dict[str, Any]:
+    """Export ``pairs`` and write the release files into ``output``; return the catalog."""
+    if not pairs:
+        raise ReleaseError("no election to package")
+    output = Path(output)
+    if output.exists() and any(output.iterdir()):
+        raise ReleaseError(f"{output} is not empty; choose a new folder for the release")
+    output.mkdir(parents=True, exist_ok=True)
+    base_url = base_url or release_url(version)
+    stamp = f"{edition.isoformat()}T00:00:00+00:00"
+    pairs = sorted(pairs)
+
+    with tempfile.TemporaryDirectory(prefix=".package-", dir=output) as temp:
+        staging = Path(temp)
+        manifests = {
+            pair: export_election(
+                store,
+                *pair,
+                staging / "elections",
+                references=references,
+                corrections=corrections,
+                generated_at=stamp,
+            )
+            for pair in pairs
+        }
+        catalog = _catalog(manifests, version, edition, references, base_url, corrections)
+        for name in GUIDES:
+            (staging / name).write_text(_guide(name, catalog), encoding="utf-8")
+        guides = [(name, staging / name) for name in GUIDES]
+
+        for item in catalog["elections"]:
+            folder = staging / "elections" / f"{item['election_type']}-{item['election']}"
+            entries = guides + [(f"elections/{folder.name}/{f.name}", f) for f in folder.iterdir()]
+            target = output / item["filename"]
+            write_zip(target, entries, edition)
+            item.update(bytes=target.stat().st_size, sha256=sha256(target))
+
+        everything = guides + [
+            (f"elections/{f.parent.name}/{f.name}", f) for f in (staging / "elections").glob("*/*")
+        ]
+        target = output / catalog["all"]["filename"]
+        write_zip(target, everything, edition)
+        catalog["all"].update(bytes=target.stat().st_size, sha256=sha256(target))
+
+        for name, path in guides:
+            shutil.copyfile(path, output / name)
+
+    (output / "catalog.json").write_text(
+        json.dumps(catalog, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+    )
+    files = sorted(p for p in output.iterdir() if p.is_file() and p.name != "SHA256SUMS.txt")
+    (output / "SHA256SUMS.txt").write_text("".join(f"{sha256(p)}  {p.name}\n" for p in files))
+    if site is not None:
+        write_site(catalog, Path(site))
+    return catalog
+
+
+def _catalog(
+    manifests: Mapping[tuple[int, int], Mapping[str, Any]],
+    version: str,
+    edition: date,
+    references: Mapping[str, Any],
+    base_url: str,
+    corrections: bool,
+) -> dict[str, Any]:
+    types = sorted({t for t, _ in manifests})
+    years = sorted({e // 100 for _, e in manifests})
+    span = f"{years[0]}-{years[-1]}" if years[0] != years[-1] else str(years[0])
+    all_name = (
+        file_name(types[0], span=span) if len(types) == 1 else f"andalusia-elections-{span}.zip"
+    )
+    elections = []
+    for (election_type, election), manifest in sorted(manifests.items(), reverse=True):
+        counts = manifest["counts"]
+        name = file_name(election_type, election)
+        elections.append(
+            {
+                "election_type": election_type,
+                "election": election,
+                "label": election_label(election_type, election, references),
+                "stations": counts["stations"],
+                "cera_province_records": counts["cera_province_records"],
+                "station_quality": dict(_quality(counts["station_quality"])),
+                "corrections": (manifest.get("corrections") or {}).get("by_rule", {}),
+                "coverage_complete": manifest["coverage"]["coverage_complete"],
+                "coverage_basis": manifest["coverage"]["basis"],
+                "failed_requests": counts["failed_requests"],
+                "filename": name,
+                "url": base_url + name,
+            }
+        )
+    totals: Counter[str] = Counter()
+    for item in elections:
+        totals.update(item["station_quality"])
+    return {
+        "version": version,
+        "edition": edition.isoformat(),
+        "scope": ", ".join(TYPE_TITLES.get(t, f"type {t}") for t in types),
+        "source": SOURCE,
+        "source_legal": SOURCE_LEGAL,
+        "attribution": ATTRIBUTION,
+        "repository": f"https://github.com/{REPOSITORY}",
+        "release_url": base_url.replace("/releases/download/", "/releases/tag/").rstrip("/"),
+        "corrections_applied": corrections,
+        "stations": sum(item["stations"] for item in elections),
+        "station_quality": dict(_quality(totals)),
+        "all": {"filename": all_name, "url": base_url + all_name},
+        "elections": elections,
+    }
+
+
+def _quality_table(catalog: Mapping[str, Any]) -> str:
+    rows = ["| Election | Stations | Quality | Corrections |", "|---|---:|---|---|"]
+    for item in catalog["elections"]:
+        quality = ", ".join(f"{k} {_number(v)}" for k, v in item["station_quality"].items())
+        fixes = ", ".join(f"`{k}` {v}" for k, v in item["corrections"].items()) or "none"
+        rows.append(f"| {item['label']} | {_number(item['stations'])} | {quality} | {fixes} |")
+    return "\n".join(rows)
+
+
+def _guide(name: str, catalog: Mapping[str, Any]) -> str:
+    quality = catalog["station_quality"]
+    return _fill(
+        _template(name),
+        {
+            "VERSION": catalog["version"],
+            "EDITION": catalog["edition"],
+            "SCOPE": catalog["scope"],
+            "ELECTIONS_PHRASE": _plural(len(catalog["elections"]), "election"),
+            "STATIONS": _number(catalog["stations"]),
+            "OK": _number(quality.get("ok", 0)),
+            "CORRECTED": _number(quality.get("corrected", 0)),
+            "FLAGGED": _number(quality.get("inconsistent", 0) + quality.get("incomplete", 0)),
+            "CORRECTIONS": "applied" if catalog["corrections_applied"] else "not applied",
+            "QUALITY_TABLE": _quality_table(catalog),
+            "REPOSITORY": catalog["repository"],
+            "SOURCE": catalog["source"],
+            "SOURCE_LEGAL": catalog["source_legal"],
+            "ATTRIBUTION": catalog["attribution"],
+        },
+    )
+
+
+def write_site(catalog: Mapping[str, Any], folder: Path) -> None:
+    """Write the download page and its catalog into ``folder`` (e.g. GitHub Pages' docs/)."""
+    folder.mkdir(parents=True, exist_ok=True)
+    rows = []
+    for item in catalog["elections"]:
+        badges = "".join(
+            f'<span class="badge {html.escape(k)}">{html.escape(k)} {_number(v)}</span>'
+            for k, v in item["station_quality"].items()
+        )
+        rows.append(
+            '<div class="election">'
+            f"<div><h3>{item['election'] // 100}</h3>"
+            f'<p class="date">{html.escape(item["label"])}</p></div>'
+            f'<div class="tables"><strong>{_number(item["stations"])}</strong> '
+            "<span>polling stations</span></div>"
+            f'<div class="badges">{badges}</div>'
+            f'<a class="download" href="{html.escape(item["url"])}">Download ZIP'
+            f"<span>{_size(item['bytes'])}</span></a>"
+            "</div>"
+        )
+    quality = catalog["station_quality"]
+    page = _fill(
+        _template("download_page.html"),
+        {
+            "SCOPE": html.escape(catalog["scope"]),
+            "ELECTIONS": str(len(catalog["elections"])),
+            "ELECTIONS_WORD": "election" if len(catalog["elections"]) == 1 else "elections",
+            "FIRST": str(catalog["elections"][-1]["election"] // 100),
+            "LAST": str(catalog["elections"][0]["election"] // 100),
+            "STATIONS": _number(catalog["stations"]),
+            "CORRECTED": _number(quality.get("corrected", 0)),
+            "FLAGGED": _number(quality.get("inconsistent", 0) + quality.get("incomplete", 0)),
+            "EDITION": html.escape(catalog["edition"]),
+            "VERSION": html.escape(catalog["version"]),
+            "ALL_URL": html.escape(catalog["all"]["url"]),
+            "ALL_SIZE": _size(catalog["all"]["bytes"]),
+            "RELEASE": html.escape(catalog["release_url"]),
+            "REPOSITORY": html.escape(catalog["repository"]),
+            "SOURCE": html.escape(catalog["source"]),
+            "SOURCE_LEGAL": html.escape(catalog["source_legal"]),
+            "ATTRIBUTION": html.escape(catalog["attribution"]),
+            "ROWS": "\n".join(rows),
+        },
+    )
+    (folder / "index.html").write_text(page, encoding="utf-8")
+    (folder / "catalog.json").write_text(
+        json.dumps(catalog, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+    )

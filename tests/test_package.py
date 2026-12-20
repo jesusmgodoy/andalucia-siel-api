@@ -1,0 +1,98 @@
+from __future__ import annotations
+
+import hashlib
+import json
+import zipfile
+from datetime import date
+from pathlib import Path
+
+import pytest
+
+from andalucia_siel import cli
+from andalucia_siel.package import election_label, file_name
+from andalucia_siel.replay import ReplayTransport
+from tests.conftest import ELECTION
+from tests.test_cli import offline  # noqa: F401  (fixture)
+
+EDITION = "2026-12-20"
+
+
+@pytest.fixture
+def archived(offline: ReplayTransport, tmp_path: Path) -> Path:  # noqa: F811
+    data = tmp_path / "data"
+    assert cli.main(["archive", "--data", str(data), "--no-export"]) == 0
+    return data
+
+
+def package(data: Path, output: Path, *extra: str) -> int:
+    return cli.main(
+        ["package", "--data", str(data), "--output", str(output), "--edition", EDITION, *extra]
+    )
+
+
+def test_release_holds_zips_catalog_checksums_and_guide(
+    archived: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    release = tmp_path / "release"
+    assert package(archived, release, "--site", str(tmp_path / "site")) == 0
+    assert f"Release data-{EDITION} written" in capsys.readouterr().out
+
+    single = f"andalusia-parliament-{ELECTION}.zip"
+    full = "andalusia-parliament-2026.zip"
+    names = {p.name for p in release.iterdir()}
+    assert names == {single, full, "catalog.json", "SHA256SUMS.txt", "README.md", "REUSE.md"}
+
+    with zipfile.ZipFile(release / single) as archive:
+        members = set(archive.namelist())
+        assert {"README.md", "REUSE.md"} <= members
+        assert f"elections/5-{ELECTION}/results_wide.csv.gz" in members
+        manifest = json.loads(archive.read(f"elections/5-{ELECTION}/manifest.json"))
+    assert manifest["generated_at"] == f"{EDITION}T00:00:00+00:00"
+
+    catalog = json.loads((release / "catalog.json").read_text())
+    item = catalog["elections"][0]
+    assert catalog["version"] == f"data-{EDITION}"
+    assert item["label"] == "17 May 2026"
+    assert item["stations"] == 2
+    assert item["url"].endswith(f"/releases/download/data-{EDITION}/{single}")
+    digest = hashlib.sha256((release / single).read_bytes()).hexdigest()
+    assert item["sha256"] == digest
+    assert f"{digest}  {single}" in (release / "SHA256SUMS.txt").read_text()
+
+    guide = (release / "README.md").read_text()
+    assert "{{" not in guide
+    assert "1 election, 2 polling stations" in guide
+    assert (
+        "Información obtenida del Portal de la Junta de Andalucía"
+        in (release / "REUSE.md").read_text()
+    )
+    page = (tmp_path / "site" / "index.html").read_text()
+    assert "{{" not in page
+    assert single in page
+    assert '<html lang="en">' in page
+    assert (tmp_path / "site" / "catalog.json").exists()
+
+
+def test_release_is_reproducible(archived: Path, tmp_path: Path) -> None:
+    assert package(archived, tmp_path / "a") == 0
+    assert package(archived, tmp_path / "b") == 0
+    for path in (tmp_path / "a").iterdir():
+        assert path.read_bytes() == (tmp_path / "b" / path.name).read_bytes(), path.name
+
+
+def test_release_refuses_a_folder_with_files(
+    archived: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    (tmp_path / "busy").mkdir()
+    (tmp_path / "busy" / "old.zip").write_bytes(b"x")
+    assert package(archived, tmp_path / "busy") == 1
+    assert "is not empty" in capsys.readouterr().err
+
+
+def test_labels_and_names() -> None:
+    days = {"election_days": {"5": {"198205": "1982-05-23"}}}
+    assert election_label(5, 198205, days) == "23 May 1982"
+    assert election_label(5, 202605, {}) == "May 2026"
+    assert file_name(5, 198205) == "andalusia-parliament-198205.zip"
+    assert file_name(5, span="1982-2026") == "andalusia-parliament-1982-2026.zip"
+    assert date.fromisoformat(EDITION)
