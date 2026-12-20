@@ -39,12 +39,20 @@ def test_archive_then_export_and_status(
     assert len(offline.calls) == calls + 1  # only the specification is refreshed
 
     assert cli.main(["status", "--data", str(tmp_path)]) == 0
-    assert "finished phases: core, parties" in capsys.readouterr().out
+    assert "finished phases: core, elected" in capsys.readouterr().out
     assert cli.main(["export", "--data", str(tmp_path), "--output", str(tmp_path / "x")]) == 0
     assert (tmp_path / "x" / f"5-{ELECTION}" / "results_wide.csv.gz").exists()
     raw = ["export", "--data", str(tmp_path), "--output", str(tmp_path / "y"), "--no-corrections"]
     assert cli.main(raw) == 0
     assert '"applied": false' in (tmp_path / "y" / f"5-{ELECTION}" / "manifest.json").read_text()
+
+
+def test_party_distributions_are_optional(offline: ReplayTransport, tmp_path: Path) -> None:
+    assert cli.main(["archive", "--data", str(tmp_path), "--no-export"]) == 0
+    assert not any("/v1/escrutinio/partido/" in url for url in offline.calls)
+    command = ["archive", "--data", str(tmp_path), "--no-export", "--party-distributions"]
+    assert cli.main(command) == 0
+    assert any("/v1/escrutinio/partido/" in url for url in offline.calls)
 
 
 def test_province_archive_reports_partial_coverage(

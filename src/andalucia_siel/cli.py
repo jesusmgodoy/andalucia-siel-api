@@ -127,7 +127,11 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="refresh the election catalogs to discover new elections",
     )
-    archive.add_argument("--no-parties", action="store_true", help="skip per-party distributions")
+    archive.add_argument(
+        "--party-distributions",
+        action="store_true",
+        help="also fetch per-party distributions: slow, and they repeat the municipal counts",
+    )
     archive.add_argument("--no-export", action="store_true", help="do not export afterwards")
     archive.add_argument(
         "--no-corrections",
@@ -212,6 +216,7 @@ def run_archive(args: argparse.Namespace) -> int:
             workers=args.workers,
             retry_failed=args.retry_failed,
             reserve_bytes=int(args.reserve_gib * 1024**3),
+            party_distributions=args.party_distributions,
         )
         provinces = crawler.provinces(refresh=args.refresh)
         plan = []
@@ -227,16 +232,16 @@ def run_archive(args: argparse.Namespace) -> int:
             crawler.crawl_election(
                 election_type, election, provinces, province_filter=args.province
             )
-        if not args.no_parties and not args.province:
+        if not args.province:
             for election_type, election in plan:
-                log.info("archiving per-party results for %s/%s", election_type, election)
+                log.info("archiving elected deputies for %s/%s", election_type, election)
                 crawler.crawl_parties(election_type, election)
         for election_type, election in plan:
             if crawler.retry_transient(election_type, election):
                 crawler.crawl_election(
                     election_type, election, provinces, province_filter=args.province
                 )
-                if not args.no_parties and not args.province:
+                if not args.province:
                     crawler.crawl_parties(election_type, election)
         stats = crawler.stats
         print(f"Requests: {stats.requests} new ({stats.failed} failed), {stats.reused} reused.")

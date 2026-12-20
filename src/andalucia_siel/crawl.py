@@ -56,6 +56,7 @@ CONTEXT_FIELDS = {
 CERA_LEVELS = frozenset({"cautonoma", "provincia"})
 #: Levels with per-party distributions.
 PARTY_LEVELS = ("cautonoma", "provincia", "municipio")
+PARTY_PATHS = ("/v1/escrutinio/partido/", "/v1/opciones/partido/")
 
 
 def summary_path(level: str, *, cera: bool = False) -> str:
@@ -100,6 +101,7 @@ class Crawler:
         workers: int = 6,
         retry_failed: bool = False,
         reserve_bytes: int = 0,
+        party_distributions: bool = True,
     ) -> None:
         if workers < 1:
             raise ValueError("workers must be at least 1")
@@ -109,6 +111,7 @@ class Crawler:
         self.workers = workers
         self.retry_failed = retry_failed
         self.reserve_bytes = reserve_bytes
+        self.party_distributions = party_distributions
         self.stats = CrawlStats()
         self._identity_locks = [threading.Lock() for _ in range(256)]
 
@@ -239,11 +242,25 @@ class Crawler:
     # -- per-party distributions ------------------------------------------
 
     def crawl_parties(self, election_type: int, election: int) -> None:
-        """Archive per-party results for Andalusia, provinces and municipalities."""
-        if self.store.phase_done(election_type, election, "parties") and not self.retry_failed:
+        """Archive the elected deputies and, optionally, per-party distributions.
+
+        Per-party distributions (``/v1/escrutinio/partido/*``) repeat the
+        municipal counts party by party: on the 1982-2026 archive, 48,309 of
+        48,309 comparable figures are identical. They are slow (about 45 s per
+        request) and caused every timeout of the v1 edition, so they are
+        optional.
+        """
+        phase = "parties" if self.party_distributions else "elected"
+        done = self.store.phase_done(election_type, election, phase) or self.store.phase_done(
+            election_type, election, "parties"
+        )
+        if done and not self.retry_failed:
             return
         base = {"cautonoma": ANDALUSIA, "tconvocatoria": election_type, "fconvocatoria": election}
         self.request("/v1/celectos", base)
+        if not self.party_distributions:
+            self.store.mark_phase(election_type, election, phase)
+            return
         scopes = [
             node
             for level in PARTY_LEVELS
@@ -273,7 +290,8 @@ class Crawler:
             for r in self.store.responses(
                 election_type=election_type, election=election, failed_only=True
             )
-            if r.status is None or r.status in RETRYABLE_STATUSES or r.status == 200
+            if (r.status is None or r.status in RETRYABLE_STATUSES or r.status == 200)
+            and (self.party_distributions or not r.path.startswith(PARTY_PATHS))
         ]
         recovered_catalog = False
 
@@ -287,7 +305,7 @@ class Crawler:
 
         self._drain(failed, retry)
         if recovered_catalog:
-            for phase in ("core", "parties"):
+            for phase in ("core", "parties", "elected"):
                 self.store.clear_phase(election_type, election, phase)
         return recovered_catalog
 

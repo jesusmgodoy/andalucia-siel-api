@@ -5,7 +5,7 @@ from typing import Any
 import pytest
 
 from andalucia_siel.crawl import Crawler, DiskReserveError, SourceError
-from andalucia_siel.http import Cancelled, RawResponse, SielClient
+from andalucia_siel.http import Cancelled, RawResponse, SielClient, TransportError
 from andalucia_siel.replay import ReplayTransport, json_response
 from andalucia_siel.spec import ApiSpec
 from andalucia_siel.store import Store
@@ -175,6 +175,27 @@ def test_party_distributions(client: SielClient, store: Store, spec: ApiSpec) ->
     assert stored is not None
     assert stored.ok
     assert store.phase_done(5, ELECTION, "parties")
+
+
+def test_elected_deputies_only_by_default_in_the_cli(
+    client: SielClient, store: Store, spec: ApiSpec, fake_siel: ReplayTransport
+) -> None:
+    crawl(client, store, spec)
+    timeout = {"tconvocatoria": 5, "fconvocatoria": ELECTION, "cautonoma": 1, "partido": 7}
+    fake_siel.add("/v1/escrutinio/partido/cautonoma", timeout, TransportError("read timeout"))
+    full = Crawler(client, store, spec)
+    full.crawl_parties(5, ELECTION)
+    assert not store.get("/v1/escrutinio/partido/cautonoma", timeout).ok
+
+    lean = Crawler(client, store, spec, party_distributions=False)
+    calls = len(fake_siel.calls)
+    lean.retry_transient(5, ELECTION)
+    assert len(fake_siel.calls) == calls  # distribution timeouts are not retried
+    other = {"tconvocatoria": 5, "fconvocatoria": 199001, "cautonoma": 1}
+    lean.crawl_parties(5, 199001)
+    assert store.get("/v1/celectos", other) is not None
+    assert store.phase_done(5, 199001, "elected")
+    assert not store.phase_done(5, 199001, "parties")
 
 
 def test_unexpected_province_catalog_is_rejected(
