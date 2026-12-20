@@ -178,6 +178,8 @@ def reconcile_area(
                     f"derived {derived_value} = {total} minus the other stations"
                 )
 
+    _derive_single_inconsistent(figures, votes, target, aggregate_votes, rules, notes, level)
+
     for key, summary in figures.items():
         gap = sum((votes[key] or {}).values()) - summary["votoscandidatura"]
         if gap <= 0 or not _consistent(summary) or summary["abstenciones"] < gap:
@@ -220,3 +222,83 @@ def reconcile_area(
     for key, note in excluded.items():
         result[key] = Correction(rules=(NOT_A_STATION,), summary={}, votes={}, notes=(note,))
     return result
+
+
+def _derive_single_inconsistent(
+    figures: dict[Hashable, dict[str, int]],
+    votes: dict[Hashable, dict[str, int] | None],
+    target: Mapping[str, int],
+    aggregate_votes: Mapping[str, int],
+    rules: dict[Hashable, list[str]],
+    notes: dict[Hashable, list[str]],
+    level: str,
+) -> None:
+    """Resolve the only inconsistent station of an area from the aggregate.
+
+    Kept only if the derived station is fully consistent, has the station's own
+    electorate, and leaves one half of the station's data (its summary or its
+    vote count) exactly as the source gives it: the aggregate then confirms one
+    half and corrects the other.
+    """
+
+    def consistent(key: Hashable) -> bool:
+        station_votes = votes[key]
+        return (
+            station_votes is not None
+            and _consistent(figures[key])
+            and sum(station_votes.values()) == figures[key]["votoscandidatura"]
+        )
+
+    broken = [k for k in figures if not consistent(k)]
+    if len(broken) != 1 or rules[broken[0]] or len(figures) < 2:
+        return
+    key = broken[0]
+    own_summary, own_votes = figures[key], votes[key] or {}
+    others = [k for k in figures if k != key]
+    summary = {name: target[name] - sum(figures[k][name] for k in others) for name in FIGURES}
+    derived_votes = {
+        party: total - sum((votes[k] or {}).get(party, 0) for k in others)
+        for party, total in aggregate_votes.items()
+    }
+    if (
+        any(v < 0 for v in summary.values())
+        or any(v < 0 for v in derived_votes.values())
+        or not _consistent(summary)
+        or sum(derived_votes.values()) != summary["votoscandidatura"]
+        or summary["censo"] != own_summary["censo"]
+    ):
+        return
+    same_summary = summary == own_summary
+    same_votes = {p: n for p, n in derived_votes.items() if n} == {
+        p: n for p, n in own_votes.items() if n
+    }
+    if same_summary == same_votes:  # both changed (or neither): not confirmed
+        return
+    changes = (
+        [
+            f"{p}: {own_votes.get(p, 0)} -> {n}"
+            for p, n in derived_votes.items()
+            if own_votes.get(p, 0) != n
+        ]
+        if same_summary
+        else [
+            f"{f}: {own_summary[f]} -> {summary[f]}"
+            for f in FIGURES
+            if own_summary[f] != summary[f]
+        ]
+    )
+    gap = summary["votoscandidatura"] - own_summary["votoscandidatura"]
+    omission = {
+        **own_summary,
+        **{f: own_summary[f] + gap for f in ("votoscandidatura", "votosvalidos", "votostotales")},
+        "abstenciones": own_summary["abstenciones"] - gap,
+    }
+    if same_votes and gap > 0 and summary == omission:
+        return  # the more specific omission rule explains it
+    figures[key], votes[key] = summary, derived_votes
+    rules[key].append("single_inconsistent_station_derived")
+    half = "summary" if same_summary else "vote count"
+    notes[key].append(
+        f"the only inconsistent station of the {level} area; the aggregate minus the other "
+        f"stations confirms its {half} and gives {', '.join(changes)}"
+    )

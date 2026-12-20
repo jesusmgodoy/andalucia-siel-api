@@ -200,3 +200,32 @@ def test_export_applies_verified_corrections(
     assert manifest["corrections"]["by_rule"] == {"summary_omits_party_list_votes": 1}
     assert manifest["counts"]["station_quality"] == {"corrected": 1, "ok": 1}
     assert raw["corrections"] == {"applied": False, "by_rule": {}, "excluded_stations": []}
+
+
+def test_single_inconsistent_station_with_confirmed_summary_gets_its_votes() -> None:
+    # 1990: a lost digit, 88 instead of 188; the summary is right.
+    a = StationData("A", figures(400, 300, 0, 0), {"X": 200, "Y": 100})
+    b = StationData("B", figures(300, 250, 0, 0), {"X": 88, "Y": 62})
+    result = reconcile_area([a, b], figures(700, 550, stations=2), {"X": 388, "Y": 162})
+    assert result["B"].rules == ("single_inconsistent_station_derived",)
+    assert result["B"].votes == {"X": 188, "Y": 62}
+    assert "confirms its summary" in result["B"].note
+    assert "X: 88 -> 188" in result["B"].note
+
+
+def test_single_inconsistent_station_with_confirmed_votes_gets_its_summary() -> None:
+    a = StationData("A", figures(400, 300), {"X": 300})
+    b = StationData(
+        "B", {**figures(300, 250), "votoscandidatura": 245, "votosblanco": 5}, {"X": 250}
+    )
+    result = reconcile_area([a, b], figures(700, 550, stations=2), {"X": 550})
+    assert result["B"].summary["votoscandidatura"] == 250
+    assert result["B"].summary["votosblanco"] == 0
+    assert "confirms its vote count" in result["B"].note
+
+
+def test_single_inconsistent_station_is_left_alone_if_both_halves_change() -> None:
+    # The aggregate may come from another count: it must confirm half the station.
+    a = StationData("A", figures(400, 300), {"X": 300})
+    b = StationData("B", figures(300, 250), {"X": 240})
+    assert reconcile_area([a, b], figures(700, 545, stations=2), {"X": 545}) == {}
