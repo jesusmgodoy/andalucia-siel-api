@@ -13,6 +13,7 @@ or interrupting the process, drops queued work and returns promptly.
 from __future__ import annotations
 
 import logging
+import shutil
 import threading
 from collections import deque
 from collections.abc import Callable, Iterable, Mapping, Sequence
@@ -69,6 +70,10 @@ class SourceError(RuntimeError):
     """The source cannot provide what is needed to plan the archive."""
 
 
+class DiskReserveError(RuntimeError):
+    """Free disk space fell below the configured reserve; nothing more is fetched."""
+
+
 @dataclass
 class CrawlStats:
     requests: int = 0
@@ -94,6 +99,7 @@ class Crawler:
         *,
         workers: int = 6,
         retry_failed: bool = False,
+        reserve_bytes: int = 0,
     ) -> None:
         if workers < 1:
             raise ValueError("workers must be at least 1")
@@ -102,6 +108,7 @@ class Crawler:
         self.spec = spec
         self.workers = workers
         self.retry_failed = retry_failed
+        self.reserve_bytes = reserve_bytes
         self.stats = CrawlStats()
         self._identity_locks = [threading.Lock() for _ in range(256)]
 
@@ -124,11 +131,22 @@ class Crawler:
             if stored and not force and (stored.ok or not self.retry_failed):
                 self.stats.add(requested=False, ok=stored.ok)
                 return stored
+            self._check_disk()
             result = self.client.fetch(
                 path, params, validate=validate_catalog if catalog else validate_object
             )
             self.stats.add(requested=True, ok=result.ok)
             return self.store.save(result)
+
+    def _check_disk(self) -> None:
+        if (
+            self.reserve_bytes
+            and shutil.disk_usage(self.store.path.parent).free < self.reserve_bytes
+        ):
+            raise DiskReserveError(
+                f"less than {self.reserve_bytes / 1024**3:g} GiB free next to {self.store.path}; "
+                "free some space or lower --reserve-gib, then run again to resume"
+            )
 
     def catalog(
         self, name: str, params: Mapping[str, Any], *, force: bool = False

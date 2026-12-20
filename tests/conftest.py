@@ -19,6 +19,7 @@ from andalucia_siel.spec import ApiSpec
 from andalucia_siel.store import Store
 
 FIXTURES = Path(__file__).parent / "fixtures"
+SPEC_FILE = FIXTURES / "archive_api_schema.json"
 BASE_URL = "https://siel.invalid/siel-api"
 ELECTION = 202605
 PROVINCES = {
@@ -37,7 +38,7 @@ def identity(params: dict[str, Any]) -> dict[str, Any]:
     return {key: {"clave": value, "valor": value} for key, value in params.items()}
 
 
-def summary(params: dict[str, Any], voters: int = 6) -> dict[str, Any]:
+def summary(params: dict[str, Any], voters: int = 6, stations: int = 1) -> dict[str, Any]:
     return {
         "idescrutinio": identity(params),
         "censo": voters + 4,
@@ -47,7 +48,7 @@ def summary(params: dict[str, Any], voters: int = 6) -> dict[str, Any]:
         "votosvalidos": voters - 1,
         "votosblanco": 1,
         "votoscandidatura": voters - 2,
-        "nummesas": 1,
+        "nummesas": stations,
     }
 
 
@@ -78,7 +79,13 @@ def build_fake_siel() -> ReplayTransport:
 
     def scope(level: str, params: dict[str, Any], cera: bool = False) -> None:
         extra = "rausentes/" if cera else ""
-        t.add(f"/v1/resumen/{extra}{level}", params, json_response(summary(params)))
+        if cera:
+            stations = 0
+        elif level == "mesa":
+            stations = 1
+        else:
+            stations = 2 if level == "cautonoma" or params.get("provincia") == 4 else 0
+        t.add(f"/v1/resumen/{extra}{level}", params, json_response(summary(params, 6, stations)))
         t.add(f"/v1/escrutinio/ambito/{extra}{level}", params, json_response(count(params)))
 
     scope("cautonoma", base)
@@ -112,6 +119,7 @@ def build_fake_siel() -> ReplayTransport:
         )
         t.add(f"/v1/escrutinio/partido/{level}", {**params, "partido": 7}, json_response({}))
     t.add("/v1/celectos", base, json_response({"electos": []}))
+    t.add("/api-docs", {}, json_response(json.loads(SPEC_FILE.read_text())))
     return t
 
 
