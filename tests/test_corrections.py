@@ -235,3 +235,19 @@ def test_aggregate_that_echoes_a_zero_station_recovers_nothing() -> None:
     a = StationData("A", figures(100, 60), {"X": 60})
     b = StationData("B", figures(90, 0), None)
     assert reconcile_area([a, b], figures(190, 60, stations=2), {"X": 60}) == {}
+
+
+def test_summary_with_extra_party_list_votes_is_reduced() -> None:
+    a = StationData("A", figures(400, 300), {"X": 300})
+    b = StationData("B", figures(300, 250), {"X": 240})
+    c = StationData("C", figures(300, 250), {"X": 250})
+    result = reconcile_area([a, b, c], figures(1000, 790, stations=3), {"X": 790})
+    assert result["B"].rules == ("summary_overstates_party_list_votes",)
+    assert result["B"].summary["votostotales"] == 240
+    assert result["B"].summary["abstenciones"] == 60
+
+
+def test_summary_with_extra_votes_is_kept_if_the_aggregate_disagrees() -> None:
+    a = StationData("A", figures(400, 300), {"X": 300})
+    b = StationData("B", figures(300, 250), {"X": 240})
+    assert reconcile_area([a, b], figures(700, 550, stations=2), {"X": 540}) == {}
