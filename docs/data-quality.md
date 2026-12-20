@@ -1,71 +1,113 @@
 # Output files and data quality
 
-What the downloader writes, what its coverage flags mean and which checks it
-runs on the source data. See also the [usage guide](usage.md).
+What `siel export` writes, what each column means and which checks every record
+goes through. See also the [usage guide](usage.md) and the
+[corrections](corrections.md) applied to known source errors.
 
-## Output files and coverage
+## Files per election
 
-- `raw/mesas_<election>.ndjson[.gz]`: original polling-station responses and context.
-- `raw/rausentes_<election>.ndjson[.gz]`: aggregated CERA data for Andalusia and its provinces.
-- `processed/mesas_<election>_catalog.csv`: catalog of the selection.
-- `processed/mesas_<election>_long.csv`: one row per polling station and available party list.
-- `processed/mesas_<election>_wide.csv`: one row per polling station, one column per party list.
-- `processed/andalucia_<election>_completo.csv`: every polling station in the
-  enumerated catalog, with no filters or limit, plus eight provincial CERA records.
-- `processed/andalucia_<election>_parcial.csv`: a limited or provincial selection,
-  one without CERA, or one whose full coverage cannot be proven from the metadata.
-- `processed/mesas_<election>_incidencias.csv`: download or quality issues for polling stations.
-- `processed/calidad_<election>.csv`: quality issues for polling stations and CERA.
-- `processed/rausentes_<election>_long.csv` and `_wide.csv`: CERA derivatives.
-- `manifest_<election>.json`: scope, coverage, statuses, counts and files.
+Each election is written to `<output>/<type>-<YYYYMM>/` (type 5 is the
+Parliament of Andalusia, type 1 a referendum). Compressed files are gzip, UTF-8.
 
-The combined CSV keeps every polling station in the selection plus one CERA row
-per province. It leaves out the Andalusia-wide CERA row to avoid counting votes
-from abroad twice; that response is still kept in the raw data. Unknown vote
-counts are left empty. Party-list columns are sorted in a stable order.
+| File | Contents |
+|---|---|
+| `results_wide.csv.gz` | One row per polling station plus one CERA row per province; one column per party list |
+| `results_long.csv.gz` | The same records, one row per record and party list |
+| `records.ndjson.gz` | Each record with the original summary and count it was built from, statuses and URLs |
+| `responses.ndjson.gz` | Every archived response of the election, unchanged, with request URL, time and SHA-256 |
+| `source_issues.json` | Failed requests, grouped by likely cause |
+| `manifest.json` | Coverage, counts, quality, corrections and the SHA-256 of every file; written last |
 
-The `_completo` suffix describes **catalog coverage**; it does not certify that
-every source figure is accurate. The manifest distinguishes:
+The wide CSV leaves out the Andalusia-wide CERA record so that votes cast abroad
+are not counted twice; that response is still in `responses.ndjson.gz`.
 
-- `coverage_complete`: catalog with no filters or limit, eight provinces and eight
-  provincial CERA records; all keys present and unique.
-- `data_complete`: complete coverage with no incomplete records.
-- `quality_ok`: no incomplete data or inconsistencies were detected.
+## Columns
 
-A CSV with complete coverage can therefore still contain issues and unknown
-values. Always read the manifest and the quality report.
+| Column | Meaning |
+|---|---|
+| `record_type` | `station` (polling station) or `cera` (votes from abroad, one per province) |
+| `election_type`, `election` | `5` or `1`; election as `YYYYMM` |
+| `province_code`, `province_name`, `municipality_code`, `municipality_name` | INE codes and source names |
+| `district_code`, `district_name`, `section_code`, `section`, `station_code`, `station` | Census district, census section and polling-station letter |
+| `fetch_status`, `fetch_error` | Whether both responses (summary and count) were obtained, and the error if not |
+| `quality_status`, `quality_issues` | Result of the checks below |
+| `correction` | What a verified correction changed, and why |
+| `electorate`, `voters`, `abstentions`, `null_votes`, `valid_votes`, `blank_votes`, `party_list_votes` | Turnout figures from the source summary |
+| `turnout_pct`, `abstention_pct`, `null_pct_of_voters`, `blank_pct_of_valid` | Percentages computed from those figures |
+| one column per party list (wide) | Votes, under the literal name the API returns |
+| `party_list`, `votes`, `vote_pct`, `seats` (long) | Party list, votes, share of valid votes as published, seats where published |
 
-## Data quality checks
+**An empty cell means unknown, never zero.** Party-list columns are sorted in a
+stable order.
 
-Besides `fuente_registro` (record source), `estado_descarga` (download status) and
-`error_descarga` (download error), the CSV files include `estado_calidad`
-(`ok`, `inconsistente` = inconsistent, or `incompleto` = incomplete) and
-`incidencias_calidad` (quality issues). The checks cover territorial and election
-identity, missing values, duplicated party lists and these equalities:
+## Checks
 
-```text
-electorate = voters + abstentions
-voters = valid + null
-valid = blank + party-list votes
-sum of party-list votes = declared party-list votes
-```
+Every record is checked against its request and against itself:
 
-Original values are kept even when they do not add up: they are never corrected
-or imputed. Party-list names and codes are kept exactly as returned by the API.
-An HTTP 200 alone does not prove that a response is correct.
+- **Identity**: the summary and the count echo the election and territory that
+  were requested.
+- **Missing values**: every turnout figure and every party-list vote is present
+  and is a non-negative whole number.
+- **Arithmetic**:
 
-The October 2026 audit found differences in the 1990 aggregates (54 votes), in
-three sampled 1996 polling stations (1, 1 and 190 votes) and in the 2018
-aggregates (17 voters versus valid + null). This is not an exhaustive list of
-issues. The 1982 CERA endpoint returns HTTP 500; its provincial rows are kept with
-`cera_no_disponible` (CERA unavailable) and empty vote counts. If a polling-station
-summary declares zero votes and the count request fails, the record is marked
-`resumen_cero_sin_escrutinio` (zero summary without a count): total abstention is
-not certified and no per-party votes are imputed. Older `ok_sin_votos` records
-with errors are also exported as incomplete. If per-party votes are missing for a
-non-empty polling station, it is marked `escrutinio_no_disponible` (count unavailable).
+  ```text
+  electorate  = voters + abstentions
+  voters      = valid votes + null votes
+  valid votes = blank votes + party-list votes
+  party-list votes = sum of the votes of every party list
+  ```
 
-In 2026 the SIEL total electorate includes CERA. When comparing turnout with other
-publications, state which electorate figure is used. The aggregate vote figures
-that were checked match BOJA 108/2026 and its correction in BOJA 115/2026; each
-polling station has not been certified against an external source.
+- **Duplicates**: no party list appears twice.
+
+The result is one `quality_status`:
+
+| Status | Meaning |
+|---|---|
+| `ok` | Passes every check. This is internal consistency, not a comparison with official records. |
+| `corrected` | Had a known source error, fixed by a [verified correction](corrections.md). |
+| `inconsistent` | Complete, but at least one equality fails. |
+| `incomplete` | A response is missing, or a required value is absent or invalid. |
+
+`quality_issues` lists every failed check, e.g.
+`censo=412 != votostotales+abstenciones=410`.
+
+`fetch_status` says why a record is incomplete when a request failed:
+`summary_unavailable`, `count_unavailable`, `zero_summary_without_count` (the
+summary reports no votes and the count request failed, so total abstention is
+not certified and no party votes are imputed) or `cera_unavailable`.
+
+An HTTP 200 alone does not prove a response is right: an answer that does not
+match the expected structure is stored as a failure.
+
+## Coverage
+
+The manifest's `coverage` block compares the polling stations found with the
+number the source declares for the election and, for 2018 and 2022, with the
+official count of physical polling stations by province. `basis` says which:
+
+| `basis` | Meaning |
+|---|---|
+| `official_physical_tables` | Complete, and matches the official count by province |
+| `api_declared_count` | Complete, and matches the number the API declares |
+| `partial_archive` | Only some provinces were archived |
+| `not_verified` | Coverage could not be proven (e.g. failed branches) |
+
+`data_complete` is true when coverage is complete and no record is incomplete.
+Complete coverage does not mean every figure is right: always read the quality
+columns.
+
+## Source issues
+
+`source_issues.json` groups failed requests by likely cause:
+`source_http_error`, `municipality_without_breakdown` (the API has no districts
+or sections for that municipality), `zero_summary_without_count`,
+`endpoint_unavailable`, `timeout` and `network_error`.
+
+## Known limits
+
+- The 1982 CERA endpoint returns HTTP 500 for every province; those records are
+  `incomplete` with `cera_unavailable` and empty figures.
+- In 2026 the SIEL total electorate includes CERA. When comparing turnout with
+  other publications, state which electorate is used.
+- The 231 stations still flagged after corrections, and why they cannot be
+  fixed, are listed in [corrections](corrections.md).
