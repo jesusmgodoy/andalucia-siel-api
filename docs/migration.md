@@ -27,6 +27,7 @@ the source's own section or municipal totals.
 | `--retry-failed` | `--retry-failed` |
 | `--complete-only`, `--repair` | `siel export` |
 | `archive_siel.py --status` | `siel status` |
+| per-party distributions (always fetched) | `siel archive --party-distributions` (off by default: they repeat the municipal counts) |
 | `--list-convocatorias` | `siel elections` |
 | `--check` | `siel archive --election 202605 --province 4` for a small live test |
 

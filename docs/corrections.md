@@ -49,8 +49,26 @@ to tell which value is right. They stay flagged.
 | Election | Stations | Issue |
 |---|---|---|
 | 1982 | 7 | More voters than electors. The section and municipal aggregates are plain sums of the same stations. |
-| 1982 | 8 CERA records | HTTP 500. Province totals in 1982 are not stations plus CERA, so CERA cannot be derived. |
+| 1982 | 8 CERA records | HTTP 500 on every attempt. No other API route has them (the `axml` routes only convert a posted object; per-party distributions list municipalities only; no hidden municipality code exists). The 1982 province totals come from a different count than the stations, so CERA cannot be derived as province minus stations. |
 | 1986 | 7 | Zero-vote stations without count where two stations of the same area fail. |
 | 1990 | 202 | Party-list votes do not add up to the summary. The municipal aggregates of 1990 come from a different count (180 municipalities differ), so they cannot arbitrate. |
 | 2004 | 1 | More voters than electors (Almería, district 7, section 0003, station A). |
 | 2018 | 1 | Córdoba, district 9, section 0018, station B: party votes are confirmed by the municipal and province counts, but the station and municipal summaries are both internally inconsistent by the same 17 votes. |
+
+## Source note on 1982
+
+In 1982 the stations add up exactly to the municipal aggregates, but not to the
+province aggregates, which come from another count: in Sevilla the stations
+hold 16,683 more PSOE-A votes than the province total, while in Málaga the
+province has about 55,000 more voters than its stations. Third-party result
+sites mix both layers (voters from the stations, party votes from the
+province). The station figures are published as the source gives them.
+
+## Per-party distributions
+
+`/v1/escrutinio/partido/*` returns one party's votes in every municipality of a
+province. On the 1982-2026 archive these responses repeat the municipal counts
+exactly (48,309 of 48,309 comparable figures), take about 45 seconds each, and
+caused all 734 timeouts of the v1 edition. `siel archive` therefore fetches the
+elected deputies (`/v1/celectos`) but skips the distributions unless
+`--party-distributions` is given.
