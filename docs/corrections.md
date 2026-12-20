@@ -57,14 +57,8 @@ to tell which value is right. They stay flagged.
 In 1982 the stations add up exactly to the municipal aggregates, but not to the
 province aggregates, which come from another count: in Sevilla the stations
 hold 16,683 more PSOE-A votes than the province total, while in Málaga the
-province has about 55,000 more voters than its stations. Third-party result
-sites mix both layers (voters from the stations, party votes from the
-province). The station figures are published as the source gives them.
-
-The officially proclaimed totals (as reproduced by electionresources.org) are a
-third version: against the API province totals they differ in both directions
-(Jaén has 14,903 fewer electors, Málaga 2,337 fewer voters, Sevilla 1,355 more),
-so the difference is not the missing CERA vote and cannot be used to derive it.
+province has about 55,000 more voters than its stations. The station figures
+are published as the source gives them.
 
 ## Per-party distributions
 
