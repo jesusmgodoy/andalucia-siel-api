@@ -334,6 +334,14 @@ class Store:
             for row in rows.fetchall()
         ]
 
+    def elections(self) -> list[tuple[int, int]]:
+        """Elections with archived nodes, as ``(election_type, election)``, newest first."""
+        rows = self._conn().execute(
+            "SELECT DISTINCT election_type, election FROM nodes"
+            " ORDER BY election_type DESC, election DESC"
+        )
+        return [(row[0], row[1]) for row in rows.fetchall()]
+
     def fail_branch(self, node: Node, error: str) -> None:
         self._write(
             "INSERT OR REPLACE INTO failed_branches VALUES(?, ?, ?, ?, ?, ?)",

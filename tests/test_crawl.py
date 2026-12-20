@@ -4,7 +4,7 @@ from typing import Any
 
 import pytest
 
-from andalucia_siel.crawl import Crawler, SourceError
+from andalucia_siel.crawl import Crawler, DiskReserveError, SourceError
 from andalucia_siel.http import Cancelled, RawResponse, SielClient
 from andalucia_siel.replay import ReplayTransport, json_response
 from andalucia_siel.spec import ApiSpec
@@ -198,3 +198,17 @@ def test_elections_are_listed_newest_first(
         json_response([{"clave": 198205, "valor": "a"}, {"clave": ELECTION, "valor": "b"}]),
     )
     assert Crawler(client, store, spec).elections(5) == [ELECTION, 198205]
+
+
+def test_disk_reserve_stops_before_any_request(
+    client: SielClient,
+    store: Store,
+    spec: ApiSpec,
+    fake_siel: ReplayTransport,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    usage = type("Usage", (), {"free": 10})()
+    monkeypatch.setattr("andalucia_siel.crawl.shutil.disk_usage", lambda _: usage)
+    with pytest.raises(DiskReserveError, match="reserve-gib"):
+        Crawler(client, store, spec, reserve_bytes=1024).provinces()
+    assert fake_siel.calls == []
