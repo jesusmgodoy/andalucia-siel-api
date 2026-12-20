@@ -12,8 +12,8 @@ and status matches. See
 [`scripts/validate_against_v1.py`](../scripts/validate_against_v1.py).
 
 By default v2 also applies [verified corrections](corrections.md) of known
-source errors: 2,864 stations across six elections, each one checked against
-the source's own section or municipal totals.
+source errors: 2,831 stations in 1990 and 1996, each one checked against
+the source's own section, district or municipal totals.
 
 ## Commands
 
