@@ -18,6 +18,11 @@ Rules, applied in this order:
     The station summary leaves out the votes of a party list that its vote
     count does include, and moves them to abstention (five provinces, 1996).
     The missing votes are added back to voters, valid and party-list votes.
+``summary_overstates_party_list_votes``
+    The reverse: the summary holds more party-list votes than the station's
+    own count; voters are reduced by the excess. Kept only if the area then
+    matches its aggregate exactly.
+
 ``not_a_station``
     A catalog entry with zero votes and no vote count, while the aggregate
     declares one station fewer and its electorate matches the other stations
@@ -166,7 +171,12 @@ def reconcile_area(
     if len(figures) > 1:
         for party, total in aggregate_votes.items():
             values = {k: (v or {}).get(party, 0) for k, v in votes.items()}
-            holders = [k for k, value in values.items() if value == total]
+            holders = [
+                k
+                for k, value in values.items()
+                if value == total  # only a station whose own figures disagree
+                and sum((votes[k] or {}).values()) != figures[k]["votoscandidatura"]
+            ]
             if total > 0 and sum(values.values()) != total and len(holders) == 1:
                 key = holders[0]
                 derived_value = total - sum(v for k, v in values.items() if k != key)
@@ -183,6 +193,16 @@ def reconcile_area(
 
     for key, summary in figures.items():
         gap = sum((votes[key] or {}).values()) - summary["votoscandidatura"]
+        if gap < 0 and _consistent(summary) and summary["votoscandidatura"] + gap >= 0:
+            for name in ("votoscandidatura", "votosvalidos", "votostotales"):
+                summary[name] += gap
+            summary["abstenciones"] -= gap
+            rules[key].append("summary_overstates_party_list_votes")
+            notes[key].append(
+                f"summary counted {-gap} party-list vote(s) more than the station's own count; "
+                f"voters {summary['votostotales'] - gap} -> {summary['votostotales']}"
+            )
+            continue
         if gap <= 0 or not _consistent(summary) or summary["abstenciones"] < gap:
             continue
         for name in ("votoscandidatura", "votosvalidos", "votostotales"):
@@ -294,8 +314,8 @@ def _derive_single_inconsistent(
         **{f: own_summary[f] + gap for f in ("votoscandidatura", "votosvalidos", "votostotales")},
         "abstenciones": own_summary["abstenciones"] - gap,
     }
-    if same_votes and gap > 0 and summary == omission:
-        return  # the more specific omission rule explains it
+    if same_votes and gap != 0 and summary == omission:
+        return  # the more specific summary rules explain it
     figures[key], votes[key] = summary, derived_votes
     rules[key].append("single_inconsistent_station_derived")
     half = "summary" if same_summary else "vote count"
