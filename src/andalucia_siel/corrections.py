@@ -27,8 +27,8 @@ Rules, applied in this order:
     zero votes, gets the aggregate figures minus the other stations. The
     electorates of the stations must add up to the aggregate's.
 
-Each rule is tried first against the census section and then against the
-municipality, which catches the cases a section alone cannot.
+Each rule is tried against the census section, then the district, then the
+municipality, which catches the cases a smaller area alone cannot.
 
 The original responses are never modified: corrections live only in the
 exported tables, marked with ``quality_status=corrected`` and explained in the
@@ -147,7 +147,8 @@ def reconcile_area(
                 derived[name] = target[name] - sum(figures[k][name] for k in others)
             derived["abstenciones"] = own["censo"] - derived["votostotales"]
             if (
-                any(v < 0 for v in derived_votes.values())
+                derived["votostotales"] == 0  # the aggregate only echoes the zero summary
+                or any(v < 0 for v in derived_votes.values())
                 or any(derived[name] < 0 for name in FIGURES)
                 or not _consistent(derived)
                 or sum(derived_votes.values()) != derived["votoscandidatura"]

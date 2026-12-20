@@ -229,3 +229,9 @@ def test_single_inconsistent_station_is_left_alone_if_both_halves_change() -> No
     a = StationData("A", figures(400, 300), {"X": 300})
     b = StationData("B", figures(300, 250), {"X": 240})
     assert reconcile_area([a, b], figures(700, 545, stations=2), {"X": 545}) == {}
+
+
+def test_aggregate_that_echoes_a_zero_station_recovers_nothing() -> None:
+    a = StationData("A", figures(100, 60), {"X": 60})
+    b = StationData("B", figures(90, 0), None)
+    assert reconcile_area([a, b], figures(190, 60, stations=2), {"X": 60}) == {}

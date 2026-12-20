@@ -290,7 +290,7 @@ def _aggregate(store: Store, level: str, node: Node) -> tuple[Any, dict[str, int
 def apply_corrections(
     store: Store, election_type: int, election: int, records: list[ResultRecord]
 ) -> list[ResultRecord]:
-    """Attach verified corrections to station records: by section, then municipality."""
+    """Attach verified corrections to station records: by section, district, municipality."""
     stations = {station_key(r.node): r for r in records if r.record_type == "station"}
 
     def data(key: tuple[Any, ...], found: Mapping[tuple[Any, ...], Correction]) -> StationData:
@@ -307,11 +307,11 @@ def apply_corrections(
         return StationData(key, record.summary if isinstance(record.summary, dict) else None, votes)
 
     found: dict[tuple[Any, ...], Correction] = {}
-    for level, width in (("seccion", 4), ("municipio", 2)):
+    for level, width in (("seccion", 4), ("distrito", 3), ("municipio", 2)):
         groups: dict[tuple[Any, ...], list[tuple[Any, ...]]] = {}
         for key in stations:
             groups.setdefault(key[:width], []).append(key)
-        label = "section" if level == "seccion" else "municipal"
+        label = {"seccion": "section", "distrito": "district"}.get(level, "municipal")
         for node in store.nodes(election_type, election, level):
             p = node.params
             area = (p["provincia"], p["municipio"], p.get("distrito"), str(p.get("seccion")))
