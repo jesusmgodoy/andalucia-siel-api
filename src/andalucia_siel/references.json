@@ -1,0 +1,63 @@
+{
+  "5/201812": {
+    "total": 10038,
+    "provinces": {
+      "4": 803,
+      "11": 1489,
+      "14": 907,
+      "18": 1095,
+      "21": 632,
+      "23": 886,
+      "29": 1662,
+      "41": 2564
+    },
+    "source": "https://www.juntadeandalucia.es/presidencia/portavoz/administracionobsoleto/139086/elecciones/comicios/Andalucia/2D/Parlamento/voto/votantes/electores",
+    "published_at": "2018-12-01",
+    "municipal_summaries": {
+      "14/21": {
+        "censo": 258826,
+        "votostotales": 157981,
+        "abstenciones": 100845,
+        "votosnulos": 2503,
+        "votosvalidos": 155478,
+        "votosblanco": 2842,
+        "votoscandidatura": 152636,
+        "source": "https://www.juntadeandalucia.es/institutodeestadisticaycartografia/badea/operaciones/consulta/anual/22636?CodOper=b3_151&codConsulta=22636",
+        "note": "IECA (SIMA), official municipal results; used where the API municipal summary is internally inconsistent"
+      }
+    }
+  },
+  "5/202206": {
+    "total": 10189,
+    "provinces": {
+      "4": 808,
+      "11": 1523,
+      "14": 943,
+      "18": 1110,
+      "21": 653,
+      "23": 889,
+      "29": 1690,
+      "41": 2573
+    },
+    "source": "https://www.juntadeandalucia.es/presidencia/portavoz/gobiernoaldia/173154/Eleccionesandaluzas/19J/EliasBendodo/Dispositivoelectoral",
+    "published_at": "2022-06-17"
+  },
+  "election_days": {
+    "source": "https://www.parlamentodeandalucia.es/ (legislatures and election dates)",
+    "5": {
+      "198205": "1982-05-23",
+      "198606": "1986-06-22",
+      "199006": "1990-06-23",
+      "199406": "1994-06-12",
+      "199603": "1996-03-03",
+      "200003": "2000-03-12",
+      "200403": "2004-03-14",
+      "200803": "2008-03-09",
+      "201203": "2012-03-25",
+      "201503": "2015-03-22",
+      "201812": "2018-12-02",
+      "202206": "2022-06-19",
+      "202605": "2026-05-17"
+    }
+  }
+}
