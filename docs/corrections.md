@@ -71,7 +71,8 @@ gives the 1982 CERA records.
 
 The IECA's Sistema de Información Multiterritorial de Andalucía (SIMA)
 publishes official municipal results of every election since 1982, sourced
-from the Consejería responsible for elections:
+from the Consejería responsible for elections, down to the municipality (it has
+no section or station level):
 [participation](https://www.juntadeandalucia.es/institutodeestadisticaycartografia/badea/operaciones/consulta/anual/22636?CodOper=b3_151&codConsulta=22636)
 and [votes per list](https://www.juntadeandalucia.es/institutodeestadisticaycartografia/badea/operaciones/consulta/anual/22639?CodOper=b3_151&codConsulta=22639).
 In 1982-2022 its party-list, blank and null votes equal the API municipal
