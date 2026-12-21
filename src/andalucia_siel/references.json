@@ -25,6 +25,27 @@
         "source": "https://www.juntadeandalucia.es/institutodeestadisticaycartografia/badea/operaciones/consulta/anual/22636?CodOper=b3_151&codConsulta=22636",
         "note": "IECA (SIMA), official municipal results; used where the API municipal summary is internally inconsistent"
       }
+    },
+    "official_results": {
+      "source": "https://www.parlamentodeandalucia.es/documents/20121/397869/2018.Memoria+de+resultados+electorales.+ELECCIONES+2018.pdf/4e787359-b8b6-a2be-4407-7c5be73e1656",
+      "publication": "BOJA núm. 248, 26 de diciembre de 2018, pág. 11",
+      "note": "Official results of the general count (escrutinio general) by province, as published in BOJA by the Junta Electoral de Andalucía; transcribed by hand. Party lists are those the publication gives for the province (not always all of them).",
+      "provinces": {
+        "41": {
+          "censo": 1539977,
+          "votostotales": 912305,
+          "votosnulos": 21515,
+          "votosblanco": 16037,
+          "votoscandidatura": 874753,
+          "votes": {
+            "PSOE-A - PARTIDO SOCIALISTA OBRERO ESPAÑOL DE ANDALUCÍA": 266875,
+            "PP - PARTIDO POPULAR": 147078,
+            "Cs - CIUDADANOS-PARTIDO DE LA CIUDADANÍA": 158345,
+            "ADELANTE ANDALUCÍA - ADELANTE ANDALUCÍA - PODEMOS - IZQUIERDA UNIDA - PRIMAVERA ANDALUZA - IZQUIERDA ANDALUCISTA": 168290,
+            "VOX - VOX": 95512
+          }
+        }
+      }
     }
   },
   "5/202206": {
@@ -40,7 +61,28 @@
       "41": 2573
     },
     "source": "https://www.juntadeandalucia.es/presidencia/portavoz/gobiernoaldia/173154/Eleccionesandaluzas/19J/EliasBendodo/Dispositivoelectoral",
-    "published_at": "2022-06-17"
+    "published_at": "2022-06-17",
+    "official_results": {
+      "source": "https://cdn.juntadeandalucia.es/boja/2022/132/BOJA22-132-00008-11436-01_00264695.pdf",
+      "publication": "BOJA núm. 132, 12 de julio de 2022, pág. 11436/1-2",
+      "note": "Official results of the general count (escrutinio general) by province, as published in BOJA by the Junta Electoral de Andalucía; transcribed by hand. Party lists are those the publication gives for the province (not always all of them).",
+      "provinces": {
+        "41": {
+          "censo": 1558781,
+          "votostotales": 927838,
+          "votosnulos": 11341,
+          "votosblanco": 9665,
+          "votoscandidatura": 906832,
+          "votes": {
+            "PP - PARTIDO POPULAR": 367561,
+            "PSOE-A - PARTIDO SOCIALISTA OBRERO ESPAÑOL DE ANDALUCÍA": 243885,
+            "VOX - VOX": 104759,
+            "PorA - IZQUIERDA UNIDA ANDALUCÍA - MÁS PAÍS ANDALUCÍA - VERDES EQUO - INICIATIVA DEL PUEBLO ANDALUZ: POR ANDALUCÍA": 76603,
+            "ADELANTE ANDALUCÍA-ANDALUCISTAS - ADELANTE ANDALUCÍA-ANDALUCISTAS": 57431
+          }
+        }
+      }
+    }
   },
   "election_days": {
     "source": "https://www.parlamentodeandalucia.es/ (legislatures and election dates)",
@@ -58,6 +100,218 @@
       "201812": "2018-12-02",
       "202206": "2022-06-19",
       "202605": "2026-05-17"
+    }
+  },
+  "5/198606": {
+    "official_results": {
+      "source": "https://www.parlamentodeandalucia.es/documents/20121/397869/1986.Memoria+de+resultados+electorales.+ELECCIONES+1986.pdf/6101efb0-8a52-0466-96fe-5a799ebc8fff",
+      "publication": "BOJA núm. 78, 9 de agosto de 1986, págs. 2.737-2.738",
+      "note": "Official results of the general count (escrutinio general) by province, as published in BOJA by the Junta Electoral de Andalucía; transcribed by hand from a scanned page and checked with OCR. Party lists are those the publication gives for the province (not always all of them).",
+      "provinces": {
+        "4": {
+          "censo": 313644,
+          "votostotales": 213443,
+          "votosnulos": 2627,
+          "votosblanco": 841,
+          "votoscandidatura": 209975,
+          "votes": {
+            "PSOE-A - PARTIDO SOCIALISTA OBRERO ESPAÑOL DE ANDALUCIA": 98893,
+            "AP-PDP-PL - COALICION POPULAR": 54544,
+            "IU-CA - IZQUIERDA UNIDA -CONVOCATORIA POR ANDALUCIA": 25912,
+            "CDS - CENTRO DEMOCRATICO Y SOCIAL": 12804,
+            "PA - PARTIDO ANDALUCISTA": 6470,
+            "PRD - PARTIDO REFORMISTA DEMOCRATICO": 5993,
+            "MUC - MESA PARA LA UNIDAD DE LOS COMUNISTAS": 2591,
+            "PSPA - PARTIDO SOCIALISTA DEL PUEBLO ANDALUZ": 1771,
+            "PH - PARTIDO HUMANISTA": 506,
+            "LA - LIBERACION ANDALUZA": 491
+          }
+        },
+        "11": {
+          "censo": 722746,
+          "votostotales": 479975,
+          "votosnulos": 10629,
+          "votosblanco": 2209,
+          "votoscandidatura": 467137,
+          "votes": {
+            "PSOE-A - PARTIDO SOCIALISTA OBRERO ESPAÑOL DE ANDALUCIA": 243187,
+            "AP-PDP-PL - COALICION POPULAR": 89865,
+            "IU-CA - IZQUIERDA UNIDA -CONVOCATORIA POR ANDALUCIA": 53339,
+            "PA - PARTIDO ANDALUCISTA": 48242,
+            "CDS - CENTRO DEMOCRATICO Y SOCIAL": 16944,
+            "MUC - MESA PARA LA UNIDAD DE LOS COMUNISTAS": 5845,
+            "PSPA - PARTIDO SOCIALISTA DEL PUEBLO ANDALUZ": 4117,
+            "PRD - PARTIDO REFORMISTA DEMOCRATICO": 2760,
+            "PH - PARTIDO HUMANISTA": 1560,
+            "LA - LIBERACION ANDALUZA": 1278
+          }
+        },
+        "14": {
+          "censo": 553692,
+          "votostotales": 422544,
+          "votosnulos": 5297,
+          "votosblanco": 1303,
+          "votoscandidatura": 414396,
+          "votes": {
+            "PSOE-A - PARTIDO SOCIALISTA OBRERO ESPAÑOL DE ANDALUCIA": 148663,
+            "IU-CA - IZQUIERDA UNIDA -CONVOCATORIA POR ANDALUCIA": 137214,
+            "AP-PDP-PL - COALICION POPULAR": 88002,
+            "PA - PARTIDO ANDALUCISTA": 17995,
+            "CDS - CENTRO DEMOCRATICO Y SOCIAL": 13718,
+            "PRD - PARTIDO REFORMISTA DEMOCRATICO": 4605,
+            "MUC - MESA PARA LA UNIDAD DE LOS COMUNISTAS": 4098,
+            "PSPA - PARTIDO SOCIALISTA DEL PUEBLO ANDALUZ": 1358,
+            "PH - PARTIDO HUMANISTA": 510,
+            "LA - LIBERACION ANDALUZA": 352
+          }
+        },
+        "18": {
+          "censo": 582967,
+          "votostotales": 403564,
+          "votosnulos": 4839,
+          "votosblanco": 1464,
+          "votoscandidatura": 393382,
+          "votes": {
+            "PSOE-A - PARTIDO SOCIALISTA OBRERO ESPAÑOL DE ANDALUCIA": 179533,
+            "AP-PDP-PL - COALICION POPULAR": 107612,
+            "IU-CA - IZQUIERDA UNIDA -CONVOCATORIA POR ANDALUCIA": 57895,
+            "CDS - CENTRO DEMOCRATICO Y SOCIAL": 16480,
+            "MUC - MESA PARA LA UNIDAD DE LOS COMUNISTAS": 11503,
+            "PA - PARTIDO ANDALUCISTA": 10785,
+            "PSPA - PARTIDO SOCIALISTA DEL PUEBLO ANDALUZ": 9005,
+            "PRD - PARTIDO REFORMISTA DEMOCRATICO": 2265,
+            "MFE - MOVIMIENTO FALANGISTA DE ESPAÑA": 809,
+            "PH - PARTIDO HUMANISTA": 790,
+            "LA - LIBERACION ANDALUZA": 683
+          }
+        },
+        "21": {
+          "censo": 314246,
+          "votostotales": 212672,
+          "votosnulos": 3668,
+          "votosblanco": 834,
+          "votoscandidatura": 208170,
+          "votes": {
+            "PSOE-A - PARTIDO SOCIALISTA OBRERO ESPAÑOL DE ANDALUCIA": 113301,
+            "AP-PDP-PL - COALICION POPULAR": 43758,
+            "IU-CA - IZQUIERDA UNIDA -CONVOCATORIA POR ANDALUCIA": 26834,
+            "PA - PARTIDO ANDALUCISTA": 10442,
+            "CDS - CENTRO DEMOCRATICO Y SOCIAL": 6841,
+            "PSPA - PARTIDO SOCIALISTA DEL PUEBLO ANDALUZ": 1620,
+            "PRD - PARTIDO REFORMISTA DEMOCRATICO": 1492,
+            "PH - PARTIDO HUMANISTA": 514,
+            "LA - LIBERACION ANDALUZA": 487
+          }
+        },
+        "23": {
+          "censo": 487364,
+          "votostotales": 370090,
+          "votosnulos": 5382,
+          "votosblanco": 989,
+          "votoscandidatura": 363719,
+          "votes": {
+            "PSOE-A - PARTIDO SOCIALISTA OBRERO ESPAÑOL DE ANDALUCIA": 178975,
+            "AP-PDP-PL - COALICION POPULAR": 97666,
+            "IU-CA - IZQUIERDA UNIDA -CONVOCATORIA POR ANDALUCIA": 57045,
+            "CDS - CENTRO DEMOCRATICO Y SOCIAL": 12345,
+            "PA - PARTIDO ANDALUCISTA": 9856,
+            "MUC - MESA PARA LA UNIDAD DE LOS COMUNISTAS": 2659,
+            "PRD - PARTIDO REFORMISTA DEMOCRATICO": 2199,
+            "PSPA - PARTIDO SOCIALISTA DEL PUEBLO ANDALUZ": 1482,
+            "PH - PARTIDO HUMANISTA": 637,
+            "LA - LIBERACION ANDALUZA": 520
+          }
+        },
+        "29": {
+          "censo": 743091,
+          "votostotales": 496880,
+          "votosnulos": 8099,
+          "votosblanco": 1888,
+          "votoscandidatura": 486453,
+          "votes": {
+            "PSOE-A - PARTIDO SOCIALISTA OBRERO ESPAÑOL DE ANDALUCIA": 232021,
+            "AP-PDP-PL - COALICION POPULAR": 104909,
+            "IU-CA - IZQUIERDA UNIDA -CONVOCATORIA POR ANDALUCIA": 101279,
+            "PA - PARTIDO ANDALUCISTA": 22680,
+            "CDS - CENTRO DEMOCRATICO Y SOCIAL": 16877,
+            "MUC - MESA PARA LA UNIDAD DE LOS COMUNISTAS": 6622,
+            "PSPA - PARTIDO SOCIALISTA DEL PUEBLO ANDALUZ": 3746,
+            "PRD - PARTIDO REFORMISTA DEMOCRATICO": 3430,
+            "PH - PARTIDO HUMANISTA": 1115,
+            "LA - LIBERACION ANDALUZA": 986
+          }
+        },
+        "41": {
+          "censo": 1101382,
+          "votostotales": 806522,
+          "votosnulos": 10283,
+          "votosblanco": 2766,
+          "votoscandidatura": 793473,
+          "votes": {
+            "PSOE-A - PARTIDO SOCIALISTA OBRERO ESPAÑOL DE ANDALUCIA": 386940,
+            "AP-PDP-PL - COALICION POPULAR": 159129,
+            "IU-CA - IZQUIERDA UNIDA -CONVOCATORIA POR ANDALUCIA": 139371,
+            "PA - PARTIDO ANDALUCISTA": 70477,
+            "MUC - MESA PARA LA UNIDAD DE LOS COMUNISTAS": 14687,
+            "CDS - CENTRO DEMOCRATICO Y SOCIAL": 13669,
+            "PSPA - PARTIDO SOCIALISTA DEL PUEBLO ANDALUZ": 3461,
+            "PRD - PARTIDO REFORMISTA DEMOCRATICO": 3190,
+            "PH - PARTIDO HUMANISTA": 1350,
+            "LA - LIBERACION ANDALUZA": 1199
+          }
+        }
+      }
+    }
+  },
+  "5/200403": {
+    "official_results": {
+      "source": "https://www.parlamentodeandalucia.es/documents/20121/397869/2004.Memoria+de+resultados+electorales.+ELECCIONES+2004.pdf/d517c77a-3615-6f9d-5a3e-333e36ec1381",
+      "publication": "BOJA núm. 62, 30 de marzo de 2004, pág. 7.750",
+      "note": "Official results of the general count (escrutinio general) by province, as published in BOJA by the Junta Electoral de Andalucía; transcribed by hand from a scanned page and checked with OCR. Party lists are those the publication gives for the province (not always all of them).",
+      "provinces": {
+        "4": {
+          "censo": 427305,
+          "votostotales": 306943,
+          "votosnulos": 1883,
+          "votosblanco": 3583,
+          "votoscandidatura": 301477,
+          "votes": {}
+        }
+      }
+    }
+  },
+  "5/201503": {
+    "official_results": {
+      "source": "https://www.parlamentodeandalucia.es/documents/20121/397869/2015.Memoria+de+resultados+electorales.+ELECCIONES+2015.pdf/0b92d9fb-4fd2-5f79-81c1-6f0d42f434df",
+      "publication": "BOJA núm. 71, 15 de abril de 2015, págs. 10-11",
+      "note": "Official results of the general count (escrutinio general) by province, as published in BOJA by the Junta Electoral de Andalucía; transcribed by hand. Party lists are those the publication gives for the province (not always all of them).",
+      "provinces": {
+        "41": {
+          "censo": 1529822,
+          "votostotales": 1006142,
+          "votosnulos": 10923,
+          "votosblanco": 13713,
+          "votoscandidatura": 981506,
+          "votes": {
+            "PSOE-A - PARTIDO SOCIALISTA OBRERO ESPAÑOL DE ANDALUCÍA": 380093,
+            "PP - PARTIDO POPULAR": 219171,
+            "PODEMOS - PODEMOS": 165806,
+            "C's - CIUDADANOS-PARTIDO DE LA CIUDADANÍA": 91390,
+            "IULV-CA - IZQUIERDA UNIDA LOS VERDES-CONVOCATORIA POR ANDALUCÍA": 70067,
+            "UPyD - UNIÓN PROGRESO Y DEMOCRACIA": 18540,
+            "PA - PARTIDO ANDALUCISTA": 16571,
+            "PACMA - PARTIDO ANIMALISTA CONTRA EL MALTRATO ANIMAL": 7755,
+            "VOX - VOX": 8002,
+            "CILUS - CIUDADANOS LIBRES UNIDOS": 3844,
+            "FE de las JONS - FALANGE ESPAÑOLA DE LAS JONS": 1028,
+            "RECORTES CERO SEVILLA - AGRUPACIÓN ELECTORES RECORTES CERO SEVILLA": 894,
+            "PCPE - PARTIDO COMUNISTA DE LOS PUEBLOS DE ESPAÑA": 561,
+            "SyR - SOCIALISTAS Y REPUBLICANOS": 480,
+            "LYG - LOCAL Y GLOBAL": 317,
+            "PNdeA - PUEBLO NACIONALISTA DE ANDALUSÍ": 302
+          }
+        }
+      }
     }
   }
 }

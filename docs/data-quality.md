@@ -32,6 +32,7 @@ are not counted twice; that response is still in `responses.ndjson.gz`.
 | `fetch_status`, `fetch_error` | Whether both responses (summary and count) were obtained, and the error if not |
 | `quality_status`, `quality_issues` | Result of the checks below |
 | `correction` | What a verified correction changed, and why |
+| `official_check` | The evidence from the official results (BOJA) behind an `official_*` status |
 | `electorate`, `voters`, `abstentions`, `null_votes`, `valid_votes`, `blank_votes`, `party_list_votes` | Turnout figures from the source summary |
 | `turnout_pct`, `abstention_pct`, `null_pct_of_voters`, `blank_pct_of_valid` | Percentages computed from those figures |
 | one column per party list (wide) | Votes, under the literal name the API returns |
@@ -65,6 +66,8 @@ The result is one `quality_status`:
 |---|---|
 | `ok` | Passes every check. This is internal consistency, not a comparison with official records. |
 | `corrected` | Had a known source error, fixed by a [verified correction](corrections.md). |
+| `official_confirmed` | Fails a check, but the official results of its province equal the source exactly: the anomaly is in the official record. See [official results check](corrections.md#official-results-check). |
+| `official_zero` | Zero votes and no count, and the official results hold no votes for it either: zero is the official figure. |
 | `inconsistent` | Complete, but at least one equality fails. |
 | `incomplete` | A response is missing, or a required value is absent or invalid. |
 
@@ -92,7 +95,8 @@ official count of physical polling stations by province. `basis` says which:
 | `partial_archive` | Only some provinces were archived |
 | `not_verified` | Coverage could not be proven (e.g. failed branches) |
 
-`data_complete` is true when coverage is complete and no record is incomplete.
+`data_complete` is true when coverage is complete and no record is incomplete
+(an `official_zero` station is not incomplete: its official figure is known).
 Complete coverage does not mean every figure is right: always read the quality
 columns.
 

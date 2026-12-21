@@ -24,6 +24,12 @@ class QualityStatus(StrEnum):
     CORRECTED = "corrected"
     """A known source error, fixed only because the result then adds up exactly
     to the source's own aggregate for the area (see ``corrections``)."""
+    OFFICIAL_CONFIRMED = "official_confirmed"
+    """Fails a check, but the official results of its province (BOJA) equal the
+    source's figures exactly: the anomaly is in the official record itself."""
+    OFFICIAL_ZERO = "official_zero"
+    """Zero votes and no count, and the official results of its province hold no
+    votes for it either: zero is the official figure (see ``official``)."""
 
 
 class FetchStatus(StrEnum):
