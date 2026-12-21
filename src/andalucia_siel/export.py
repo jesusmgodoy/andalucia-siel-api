@@ -47,6 +47,7 @@ from andalucia_siel.corrections import (
     reconcile_area,
 )
 from andalucia_siel.crawl import count_path, summary_path
+from andalucia_siel.official import OfficialCheck, check_official
 from andalucia_siel.quality import (
     Assessment,
     FetchStatus,
@@ -82,7 +83,14 @@ FIGURE_FIELDS = [
     "blank_pct_of_valid",
     "party_list_votes",
 ]
-STATUS_FIELDS = ["fetch_status", "fetch_error", "quality_status", "quality_issues", "correction"]
+STATUS_FIELDS = [
+    "fetch_status",
+    "fetch_error",
+    "quality_status",
+    "quality_issues",
+    "correction",
+    "official_check",
+]
 BASE_FIELDS = [
     "record_type",
     "election_type",
@@ -113,6 +121,7 @@ class ResultRecord:
     fetch_status: FetchStatus
     assessment: Assessment
     correction: Correction | None = None
+    official: OfficialCheck | None = None
 
     @property
     def excluded(self) -> bool:
@@ -155,13 +164,19 @@ class ResultRecord:
 
     @property
     def quality_status(self) -> QualityStatus:
-        return QualityStatus.CORRECTED if self.correction else self.assessment.status
+        if self.correction is not None:
+            return QualityStatus.CORRECTED
+        if self.official is not None:
+            return self.official.status
+        return self.assessment.status
 
     @property
     def party_votes_known(self) -> bool:
         """Whether a party list absent from this record truly got zero votes."""
         if self.correction is not None:
             return True
+        if self.official is not None and self.official.status is QualityStatus.OFFICIAL_ZERO:
+            return True  # the official count gives every party list zero
         return (
             self.fetch_status is FetchStatus.OK
             and self.assessment.status is not QualityStatus.INCOMPLETE
@@ -196,6 +211,7 @@ class ResultRecord:
             "quality_status": self.quality_status.value,
             "quality_issues": self.assessment.issues_text or None,
             "correction": self._correction_text(),
+            "official_check": self.official.note if self.official else None,
             "electorate": electorate,
             "voters": voters,
             "abstentions": s.get("abstenciones"),
@@ -235,6 +251,11 @@ class ResultRecord:
             "quality_status": self.quality_status.value,
             "quality_issues": list(self.assessment.issues),
             "correction": correction,
+            "official_check": (
+                {"status": self.official.status.value, "note": self.official.note}
+                if self.official
+                else None
+            ),
             "summary_url": self.summary_response.url if self.summary_response else None,
             "count_url": self.count_response.url if self.count_response else None,
             "summary": self.summary,
@@ -421,6 +442,13 @@ def export_election(
     records = list(iter_records(store, election_type, election))
     if corrections:
         records = apply_corrections(store, election_type, election, records, references)
+        official = ((references or {}).get(f"{election_type}/{election}") or {}).get(
+            "official_results"
+        )
+        checks = check_official(records, official)
+        records = [
+            replace(r, official=checks[i]) if i in checks else r for i, r in enumerate(records)
+        ]
     tabular = [r for r in records if r.record_type != "cera_andalusia" and not r.excluded]
     parties = sorted({v["conjunto"] for r in tabular for v in r.votes if v.get("conjunto")})
 
@@ -477,6 +505,10 @@ def export_election(
         )
         quality = Counter(r.quality_status.value for r in stations)
         applied = Counter(rule for r in records if r.correction for rule in r.correction.rules)
+        checked = [r for r in records if r.official is not None]
+        official_results = ((references or {}).get(f"{election_type}/{election}") or {}).get(
+            "official_results"
+        )
         manifest = {
             "election_type": election_type,
             "election": election,
@@ -504,6 +536,17 @@ def export_election(
                     {**r.node.context, "reason": r.correction.note}
                     for r in excluded
                     if r.correction is not None
+                ],
+            },
+            "official_results_check": {
+                "applied": corrections and bool(official_results),
+                "source": (official_results or {}).get("source"),
+                "publication": (official_results or {}).get("publication"),
+                "by_status": dict(sorted(Counter(r.quality_status.value for r in checked).items())),
+                "stations": [
+                    {**r.node.context, "status": r.quality_status.value, "note": r.official.note}
+                    for r in checked
+                    if r.official is not None
                 ],
             },
             "data_complete": coverage["coverage_complete"]

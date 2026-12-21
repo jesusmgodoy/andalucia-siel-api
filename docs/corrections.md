@@ -40,6 +40,51 @@ With the duplicate entry removed, 1990 coverage is verified: the Andalusia-wide
 count (6,659) is the 6,651 stations plus one CERA table per province, the same
 pattern as 2018 and 2022, where official physical-table counts confirm it.
 
+## Official results check
+
+The Junta Electoral de Andalucía publishes the official results of each
+election in BOJA, by province: electorate, voters, null, blank and party-list
+votes, and the votes of each party list. They come from the proclamation
+records of the provincial electoral boards (escrutinio general), not from the
+SIEL. `references.json` holds them, transcribed with the issue and page, for
+the elections where they settle a flagged station; `andalucia_siel.official`
+compares them with the province's stations plus its CERA record. Figures are
+never changed: only the status is settled, and `official_check` gives the
+evidence.
+
+| Status | Rule | Stations |
+|---|---|---|
+| `official_zero` | Zero votes and no count, and either every official party-list figure of the province equals the source's sum, or the official voters exceed the source's by less than 5% of the zero-vote stations' electorate. The official count holds no votes for the station: zero is the official figure. | 40: 1986 (32), 2015 (2), 2018 (2), 2022 (4) |
+| `official_confirmed` | Only problem: more voters than electors; and the province's official electorate, voters, null, blank and party-list votes equal the source's sums exactly, this station included. | 1: Almería 2004, district 7, section 0003, station A (553 electors, 562 voters) |
+
+| Election | Province | Zero-vote stations | Official − source voters | Identical official party figures |
+|---|---|---:|---:|---|
+| 2022 | Sevilla | 4 | 0 | 5 of 5 (every list with seats) |
+| 2018 | Sevilla | 2 | 0 | 5 of 5 |
+| 2015 | Sevilla | 2 | −3,315 | 16 of 16 (every list) |
+| 1986 | Cádiz | 16 | −31 | 0 of 10 |
+| 1986 | Sevilla | 8 | −12 | 5 of 10 |
+| 1986 | Málaga | 4 | −7,898 | 0 of 10 |
+| 1986 | Granada | 2 | −99 | 11 of 11 |
+| 1986 | Huelva | 1 | 0 | 8 of 9 |
+| 1986 | Córdoba | 1 | −563 | 1 of 10 |
+
+At normal turnout the 1986 zero-vote stations would have added about 16,000
+voters (Cádiz alone about 7,900); in no province does the official result
+leave room for them. Two errors are in the official publications themselves:
+the 2015 issue gives Sevilla 981,506 party-list votes, while its own party
+figures add up to 984,821, as in the source; the 1986 issue gives Granada
+582,967 electors against 582,697 in the source.
+
+Why these stations recorded no votes (not opened, a lost record, an annulled
+vote) is not published; only the provincial electoral boards can say.
+
+Sources: BOJA núm. 78 of 9 August 1986, núm. 62 of 30 March 2004, núm. 71 of
+15 April 2015, núm. 248 of 26 December 2018 and núm. 132 of 12 July 2022,
+through the [results memoirs of the Parliament of
+Andalusia](https://www.parlamentodeandalucia.es/memoria-de-resultados-electorales).
+The 1986 and 2004 issues are scans, read by hand and checked with OCR.
+
 ## What remains
 
 These cannot be resolved from the source, because no independent figure exists
@@ -47,11 +92,9 @@ to tell which value is right. They stay flagged.
 
 | Election | Stations | Issue |
 |---|---|---|
-| 1982 | 7 | More voters than electors. The section and municipal aggregates are plain sums of the same stations. |
+| 1982 | 7 | More voters than electors. The section and municipal aggregates are plain sums of the same stations, and the official 1982 province totals come from another count, so they cannot arbitrate either. In Écija (district 1, section 0004, station A) voters are exactly twice the electorate: the pattern fits two stations' votes recorded as one. |
 | 1982 | 8 CERA records | HTTP 500 on every attempt. No other API route has them (the `axml` routes only convert a posted object; per-party distributions list municipalities only; no hidden municipality code exists). The 1982 province totals come from a different count than the stations, so CERA cannot be derived as province minus stations. |
-| 1986, 2015, 2018, 2022 | 32, 2, 2, 4 | Zero votes and no count. Every aggregate (section, district, municipality, province) is exactly the sum of the other stations, so the source holds these votes nowhere. The official municipal results published by the IECA (see below) match these aggregates as well. The neighbouring stations' turnout is normal for their own electorate, so the votes were not merged into them either. |
-| 1990 | 183 | Party-list votes do not add up to the summary. The municipal aggregates of 1990 come partly from a different count (143 municipalities whose stations are all consistent still differ), so they only arbitrate where they confirm half of the station's own data. The IECA's official municipal results equal these aggregates, so they add no new information. |
-| 2004 | 1 | More voters than electors (Almería, district 7, section 0003, station A). |
+| 1990 | 183 | Party-list votes do not add up to the summary. The municipal aggregates of 1990 come partly from a different count (143 municipalities whose stations are all consistent still differ), so they only arbitrate where they confirm half of the station's own data. The IECA's official municipal results equal these aggregates, so they add no new information, and the official province results in BOJA (núm. 69 of 14 August 1990) differ from the stations in almost every party list. |
 
 ## Source note on 1982
 

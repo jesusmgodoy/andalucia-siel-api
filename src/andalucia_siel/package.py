@@ -34,7 +34,14 @@ ATTRIBUTION = "Información obtenida del Portal de la Junta de Andalucía"
 TYPE_NAMES = {5: "parliament", 1: "referendum"}
 TYPE_TITLES = {5: "Parliament of Andalusia", 1: "Andalusian referendums"}
 GUIDES = ("README.md", "REUSE.md")
-QUALITY_ORDER = ("ok", "corrected", "inconsistent", "incomplete")
+QUALITY_ORDER = (
+    "ok",
+    "corrected",
+    "official_confirmed",
+    "official_zero",
+    "inconsistent",
+    "incomplete",
+)
 MONTHS = (
     "January", "February", "March", "April", "May", "June",
     "July", "August", "September", "October", "November", "December",
@@ -211,6 +218,9 @@ def _catalog(
                 "cera_province_records": counts["cera_province_records"],
                 "station_quality": dict(_quality(counts["station_quality"])),
                 "corrections": (manifest.get("corrections") or {}).get("by_rule", {}),
+                "official_checks": (manifest.get("official_results_check") or {}).get(
+                    "by_status", {}
+                ),
                 "coverage_complete": manifest["coverage"]["coverage_complete"],
                 "coverage_basis": manifest["coverage"]["basis"],
                 "failed_requests": counts["failed_requests"],
@@ -239,11 +249,19 @@ def _catalog(
 
 
 def _quality_table(catalog: Mapping[str, Any]) -> str:
-    rows = ["| Election | Stations | Quality | Corrections |", "|---|---:|---|---|"]
+    rows = [
+        "| Election | Stations | Quality | Corrections | Settled by official results |",
+        "|---|---:|---|---|---|",
+    ]
     for item in catalog["elections"]:
         quality = ", ".join(f"{k} {_number(v)}" for k, v in item["station_quality"].items())
         fixes = ", ".join(f"`{k}` {v}" for k, v in item["corrections"].items()) or "none"
-        rows.append(f"| {item['label']} | {_number(item['stations'])} | {quality} | {fixes} |")
+        settled = (
+            ", ".join(f"`{k}` {v}" for k, v in item.get("official_checks", {}).items()) or "none"
+        )
+        rows.append(
+            f"| {item['label']} | {_number(item['stations'])} | {quality} | {fixes} | {settled} |"
+        )
     return "\n".join(rows)
 
 
@@ -260,6 +278,9 @@ def _guide(name: str, catalog: Mapping[str, Any]) -> str:
             "OK": _number(quality.get("ok", 0)),
             "CORRECTED": _number(quality.get("corrected", 0)),
             "FLAGGED": _number(quality.get("inconsistent", 0) + quality.get("incomplete", 0)),
+            "OFFICIAL": _number(
+                quality.get("official_confirmed", 0) + quality.get("official_zero", 0)
+            ),
             "CORRECTIONS": "applied" if catalog["corrections_applied"] else "not applied",
             "QUALITY_TABLE": _quality_table(catalog),
             "REPOSITORY": catalog["repository"],
@@ -302,6 +323,9 @@ def write_site(catalog: Mapping[str, Any], folder: Path) -> None:
             "STATIONS": _number(catalog["stations"]),
             "CORRECTED": _number(quality.get("corrected", 0)),
             "FLAGGED": _number(quality.get("inconsistent", 0) + quality.get("incomplete", 0)),
+            "OFFICIAL": _number(
+                quality.get("official_confirmed", 0) + quality.get("official_zero", 0)
+            ),
             "EDITION": html.escape(catalog["edition"]),
             "VERSION": html.escape(catalog["version"]),
             "ALL_URL": html.escape(catalog["all"]["url"]),

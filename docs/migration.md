@@ -69,6 +69,7 @@ the source's own section, district or municipal totals.
 | `estado_descarga`, `error_descarga` | `fetch_status`, `fetch_error` |
 | `estado_calidad`, `incidencias_calidad` | `quality_status`, `quality_issues` |
 | (new) | `correction`: explanation of a verified correction, see [corrections](corrections.md) |
+| (new) | `official_check`: evidence from the official results, see [corrections](corrections.md#official-results-check) |
 | `censo`, `votantes`, `abstenciones` | `electorate`, `voters`, `abstentions` |
 | `participacion_pct`, `abstencion_pct` | `turnout_pct`, `abstention_pct` |
 | `votos_nulos`, `nulos_pct_votantes` | `null_votes`, `null_pct_of_voters` |
@@ -87,6 +88,7 @@ Party-list columns keep the literal names returned by the API.
 | `inconsistente` | `inconsistent` |
 | `incompleto` | `incomplete` |
 | (new) | `corrected` |
+| (new) | `official_confirmed`, `official_zero` |
 | `mesa_no_disponible` | `summary_unavailable` |
 | `escrutinio_no_disponible` | `count_unavailable` |
 | `resumen_cero_sin_escrutinio` | `zero_summary_without_count` |

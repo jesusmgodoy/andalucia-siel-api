@@ -4,7 +4,8 @@ Data release **{{VERSION}}**, edition {{EDITION}}. Scope: {{SCOPE}}.
 
 {{ELECTIONS_PHRASE}}, {{STATIONS}} polling stations. {{OK}} pass every check
 as published, {{CORRECTED}} carry a verified correction of a known source error,
-and {{FLAGGED}} are flagged as inconsistent or incomplete. Corrections are
+{{OFFICIAL}} are settled against the official results of their province, and
+{{FLAGGED}} are flagged as inconsistent or incomplete. Corrections are
 {{CORRECTIONS}} in this release.
 
 Built with the open-source tools at {{REPOSITORY}}, from the official SIEL API
@@ -42,11 +43,15 @@ Check `quality_status` before analysing the data:
 |---|---|
 | `ok` | Passes every check: identity, missing values and arithmetic (e.g. electorate = voters + abstentions, party-list votes = the sum of the lists). Not a comparison with official records. |
 | `corrected` | A known source error, fixed only because the station then adds up exactly to the source's own section, district or municipal totals (or, where those are inconsistent, the official IECA municipal results). The `correction` column says what changed and why; the original responses are kept unchanged. |
+| `official_confirmed` | Fails a check (more voters than electorate), but the official results of its province, published in BOJA, equal the source's figures exactly, this station included: the figures are the officially proclaimed ones. |
+| `official_zero` | Zero votes and no vote count in the source, and the official results of its province hold no votes for it either: zero is the official figure, and its party lists are written as 0. Such a station did not record a vote in the official count (it may not have opened, or its record may have been lost or annulled); leave it out when you study turnout. |
 | `inconsistent` | Complete, but the figures do not add up. |
 | `incomplete` | A response is missing, or required values are absent or invalid. |
 
-`quality_issues` lists the failed checks. To analyse only records without known
-problems, keep `ok` and `corrected`, and report what you excluded.
+`quality_issues` lists the failed checks; `official_check` gives the evidence
+for the two `official_*` statuses, with the BOJA issue it comes from. To analyse
+only records without known problems, keep `ok`, `corrected` and
+`official_confirmed`, and report what you excluded.
 
 {{QUALITY_TABLE}}
 

@@ -90,6 +90,10 @@ def reconcile_coverage(
 
     failed_branches = len(store.failed_branches(election_type, election))
     reference = references.get(f"{election_type}/{election}")
+    if not reference or "total" not in reference:
+        reference = None  # no official count of physical polling stations
+    else:  # the official results by province are reported by the export, not here
+        reference = {k: v for k, v in reference.items() if k != "official_results"}
     reference_match: bool | None = None
     if reference:
         provinces = {str(k): v for k, v in reference["provinces"].items()}
