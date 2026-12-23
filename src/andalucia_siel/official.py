@@ -14,10 +14,11 @@ source leaves incomplete is settled, with the evidence in ``official_check``.
 ``official_zero``
     The summary declares zero votes and the vote count fails. Either every
     official party-list figure of the province equals the source's sum
-    (*exact*), or the official voters exceed the source's by less than 5% of
-    the electorate of the province's zero-vote stations (*totals*), far below
-    any turnout. The official count holds no votes for the station: zero is the
-    official figure, so its party lists are written as 0.
+    (*exact*), or the publication gives every party list and their sum differs
+    from the source's, in either direction, by less than 5% of the electorate
+    of the province's zero-vote stations (*totals*), far below any turnout.
+    The official count holds no votes for the station: zero is the official
+    figure, so its party lists are written as 0.
 ``official_confirmed``
     The only problem is more voters than electorate (a negative abstention),
     and the province's official electorate, voters, null, blank and party-list
@@ -35,8 +36,9 @@ from andalucia_siel.quality import FetchStatus, QualityStatus, is_count
 
 #: Official summary fields, named as in the SIEL summaries.
 TOTALS = ("censo", "votostotales", "votosnulos", "votosblanco", "votoscandidatura")
-#: Fraction of the zero-vote stations' electorate that the official voters may
-#: exceed the source's by and still leave no room for their votes.
+#: The official and source party-list votes must differ, in either direction, by
+#: less than this fraction of the zero-vote stations' electorate. A larger gap
+#: means that the two counts differ, so they prove nothing about a station.
 ROOM = 0.05
 
 
@@ -139,23 +141,18 @@ def check_official(
         ]
         if zero:
             electorate = sum(r.summary_figures["censo"] for _, r in zero)
-            gap = target["votostotales"] - totals["votostotales"]
+            official_votes, source_votes = sum(party_targets.values()), sum(votes.values())
+            gap = official_votes - source_votes
             if exact_parties:
                 evidence = (
                     f"all {len(party_targets)} official party-list figures of the province "
                     "equal the sum of the source's stations and CERA without this station"
                 )
-            elif gap < ROOM * electorate:
+            elif set(votes) <= set(party_targets) and abs(gap) < ROOM * electorate:
                 evidence = (
-                    f"the official voters of the province exceed the source's by {gap} "
-                    f"(the {len(zero)} zero-vote station(s) hold {electorate} electors)"
-                    if gap > 0
-                    else (
-                        "the official voters of the province "
-                        + (f"are {-gap} below" if gap else "equal")
-                        + f" the source's sum, which leaves out the {len(zero)} zero-vote "
-                        f"station(s) and their {electorate} electors"
-                    )
+                    f"the official party-list votes of the province add up to {official_votes}, "
+                    f"against {source_votes} in the source without its {len(zero)} zero-vote "
+                    f"station(s) and their {electorate} electors: no room for their votes"
                 )
             else:
                 evidence = ""

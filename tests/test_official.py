@@ -101,20 +101,28 @@ def test_zero_station_settled_by_identical_party_figures() -> None:
     assert checks[1].note.startswith("BOJA test: ")
 
 
+def official_votes(votes: dict[str, int]) -> dict[str, Any]:
+    figures = {"censo": 230, "votostotales": 74, "votosnulos": 2, "votosblanco": 2}
+    return official(**figures, votoscandidatura=70, votes=votes)
+
+
 def test_zero_station_settled_by_totals_without_room_for_its_votes() -> None:
-    target = dict(censo=230, votosnulos=2, votosblanco=2, votoscandidatura=66)
-    # 3 more official voters than the source: under 5% of the 80 electors.
-    near = check_official(RECORDS, official(**target, votostotales=77, votes={"X": 47}))
-    assert near[1].status is QualityStatus.OFFICIAL_ZERO
-    assert "exceed the source's by 3" in near[1].note
-    below = check_official(RECORDS, official(**target, votostotales=74, votes={}))
-    assert "official voters of the province equal the source's sum" in below[1].note
+    # The source gives X 46 and Y 24; under 5% of the 80 electors either way.
+    for votes in ({"X": 48, "Y": 25}, {"X": 45, "Y": 24}):
+        checks = check_official(RECORDS, official_votes(votes))
+        assert checks[1].status is QualityStatus.OFFICIAL_ZERO
+        assert "no room for their votes" in checks[1].note
 
 
-def test_zero_station_left_flagged_when_the_official_result_has_room() -> None:
-    # 50 more official voters: they could be this station's.
-    target = dict(censo=230, votosnulos=2, votosblanco=2, votoscandidatura=66)
-    assert check_official(RECORDS, official(**target, votostotales=124, votes={"X": 80})) == {}
+def test_zero_station_left_flagged_when_the_counts_differ() -> None:
+    # Far above: the votes could be this station's.
+    assert check_official(RECORDS, official_votes({"X": 80, "Y": 40})) == {}
+    # Far below (Málaga, 1986): a different count, which proves nothing.
+    assert check_official(RECORDS, official_votes({"X": 30, "Y": 20})) == {}
+
+
+def test_zero_station_left_flagged_when_a_party_list_is_not_published() -> None:
+    assert check_official(RECORDS, official_votes({"X": 70})) == {}
 
 
 def test_voters_beyond_electorate_confirmed_only_by_exact_totals() -> None:
