@@ -15,8 +15,8 @@ published as documented, verifiable open data.
   files, with its request URL and SHA-256 hash.
 - **Honest about quality**: every record carries a quality status. 2,834
   stations carry a verified correction of a known source error, each one
-  checked against the source's own totals; 41 more are settled against the
-  official results published in BOJA; 190 that cannot be fixed are flagged,
+  checked against the source's own totals; 37 more are settled against the
+  official results published in BOJA; 194 that cannot be fixed are flagged,
   never filled in.
 - **Reproducible**: one command rebuilds a release byte for byte from the
   archive.
