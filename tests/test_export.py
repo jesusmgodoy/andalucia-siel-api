@@ -15,7 +15,7 @@ from andalucia_siel.http import RawResponse, SielClient
 from andalucia_siel.replay import ReplayTransport, json_response
 from andalucia_siel.spec import ApiSpec
 from andalucia_siel.store import Store
-from tests.conftest import ELECTION, summary
+from tests.conftest import ELECTION, count, summary
 
 STATION = {
     "tconvocatoria": 5,
@@ -159,3 +159,41 @@ def test_official_reference_decides_coverage(
     manifest = export_election(store, 5, ELECTION, tmp_path, references=reference)
     assert manifest["coverage"]["coverage_complete"] is (total == 2)
     assert manifest["coverage"]["official_reference_matches"] is (total == 2)
+
+
+@pytest.mark.parametrize("unnamed", [None, ""])
+def test_a_municipality_without_a_catalog_name_takes_it_from_its_results(
+    unnamed: str | None,
+    client: SielClient,
+    fake_siel: ReplayTransport,
+    store: Store,
+    spec: ApiSpec,
+    tmp_path: Path,
+) -> None:
+    fake_siel.add(
+        "/v1/opciones/municipio",
+        {"cautonoma": 1, "provincia": 4},
+        json_response([{"clave": 1, "valor": unnamed}]),
+    )
+    town = {k: STATION[k] for k in ("tconvocatoria", "fconvocatoria", "cautonoma", "provincia")}
+    town["municipio"] = 1
+    results = count(town)
+    results["idescrutinio"]["municipio"]["valor"] = "EJIDO (EL)"
+    fake_siel.add("/v1/escrutinio/ambito/municipio", town, json_response(results))
+    run(client, store, spec, tmp_path)
+
+    folder = tmp_path / f"5-{ELECTION}"
+    for name in ("results_wide.csv.gz", "results_long.csv.gz"):
+        stations = [r for r in rows(folder, name) if r["record_type"] == "station"]
+        assert {r["municipality_name"] for r in stations} == {"EJIDO (EL)"}
+    with gzip.open(folder / "records.ndjson.gz", "rt", encoding="utf-8") as stream:
+        contexts = [json.loads(line)["context"] for line in stream]
+    assert [c["municipality_name"] for c in contexts if "station" in c] == ["EJIDO (EL)"] * 2
+
+
+def test_the_catalog_name_is_kept_when_there_is_one(
+    client: SielClient, store: Store, spec: ApiSpec, tmp_path: Path
+) -> None:
+    run(client, store, spec, tmp_path)  # the results call this municipality "1"
+    wide = rows(tmp_path / f"5-{ELECTION}", "results_wide.csv.gz")
+    assert {r["municipality_name"] for r in wide[:2]} == {"Town"}

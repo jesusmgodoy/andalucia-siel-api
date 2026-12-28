@@ -100,6 +100,13 @@ official count of physical polling stations by province. `basis` says which:
 Complete coverage does not mean every figure is right: always read the quality
 columns.
 
+## Municipality names
+
+The source's catalog lists 28 municipalities without a name, most of them created
+since the 1980s (El Ejido, Torremolinos...). For those, `municipality_name` is the name
+that the source gives in the municipality's own results. Editions up to
+`data-2026-12-21` left it empty in 1,913 station rows; the code was always there.
+
 ## Source issues
 
 `source_issues.json` groups failed requests by likely cause:

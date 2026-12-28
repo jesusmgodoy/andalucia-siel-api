@@ -75,8 +75,8 @@ Every answer carries the attribution that the source requires.
   [another count](corrections.md#source-note-on-1982) and differ.
 - **Seats** are given only for 1982–2015: the source does not publish them for 2018,
   2022 and 2026.
-- The source's catalog has no name for 28 municipalities, most of them created since
-  the 1980s (El Ejido, Torremolinos…), so `municipality_name` is empty in the CSV files.
-  The server takes the name from the source's own results for that municipality.
+- The editions up to `data-2026-12-21` have
+  [28 municipalities without a name](data-quality.md#municipality-names) in the CSV files.
+  The server names them from the source's own results, so they can be found.
 - Party lists change name between elections, and census sections are redrawn. Compare
   them with care.

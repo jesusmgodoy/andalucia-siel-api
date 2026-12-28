@@ -303,6 +303,39 @@ def iter_records(store: Store, election_type: int, election: int) -> Iterator[Re
         yield build_record(store, "cera", node)
 
 
+def name_municipalities(
+    store: Store, election_type: int, election: int, records: list[ResultRecord]
+) -> list[ResultRecord]:
+    """Name the municipalities that the source's catalog lists without a name.
+
+    The catalog has no name for 28 municipalities, most of them created since the
+    1980s (El Ejido, Torremolinos...), but their own results state it.
+    """
+    names: dict[tuple[Any, Any], str] = {}
+    for node in store.nodes(election_type, election, "municipio"):
+        if node.context.get("municipality_name"):
+            continue
+        for path in (count_path("municipio"), summary_path("municipio")):
+            data = store.data(store.get(path, node.params))
+            identity = data.get("idescrutinio") if isinstance(data, dict) else None
+            place = identity.get("municipio") if isinstance(identity, dict) else None
+            name = place.get("valor") if isinstance(place, dict) else None
+            if isinstance(name, str) and name.strip():
+                names[node.params["provincia"], node.params["municipio"]] = name
+                break
+
+    def named(record: ResultRecord) -> ResultRecord:
+        node = record.node
+        name = names.get((node.params.get("provincia"), node.params.get("municipio")))
+        if name is None:
+            return record
+        return replace(
+            record, node=replace(node, context={**node.context, "municipality_name": name})
+        )
+
+    return [named(r) for r in records] if names else records
+
+
 def _aggregate(store: Store, level: str, node: Node) -> tuple[Any, dict[str, int] | None]:
     summary = store.data(store.get(summary_path(level), node.params))
     count = store.data(store.get(count_path(level), node.params))
@@ -439,7 +472,9 @@ def export_election(
     """
     target = Path(output) / f"{election_type}-{election}"
     target.parent.mkdir(parents=True, exist_ok=True)
-    records = list(iter_records(store, election_type, election))
+    records = name_municipalities(
+        store, election_type, election, list(iter_records(store, election_type, election))
+    )
     if corrections:
         records = apply_corrections(store, election_type, election, records, references)
         official = ((references or {}).get(f"{election_type}/{election}") or {}).get(
