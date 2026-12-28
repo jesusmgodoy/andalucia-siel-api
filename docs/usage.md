@@ -27,9 +27,10 @@ are kept inside the raw responses:
 | `siel export` | no | Writes the data files of each election from the archive |
 | `siel package` | no | Builds a data release: ZIPs, catalog, checksums and data guide |
 | `siel status` | no | Summarises what the archive holds |
+| `siel mcp` | first use | Serves the published results to AI assistants: see [MCP server](mcp.md) |
 
 `--data` (default `./data`) is the archive folder for every command but
-`elections`, and `--election YYYYMM` (repeatable) narrows a command to some
+`elections` and `mcp`, and `--election YYYYMM` (repeatable) narrows a command to some
 elections.
 
 ## Archiving

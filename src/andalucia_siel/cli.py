@@ -23,6 +23,7 @@ from andalucia_siel.crawl import (
     DiskReserveError,
     SourceError,
 )
+from andalucia_siel.dataset import Dataset, DatasetError
 from andalucia_siel.export import export_election
 from andalucia_siel.http import Cancelled, SielClient, validate_catalog, validate_object
 from andalucia_siel.package import ReleaseError, build_release
@@ -189,6 +190,20 @@ def build_parser() -> argparse.ArgumentParser:
         choices=sorted(ELECTION_TYPES),
         default="parliament",
         help="election type (default: parliament)",
+    )
+
+    server = commands.add_parser(
+        "mcp",
+        help="serve the published results to AI assistants (needs the mcp extra)",
+        description="Run an MCP server over stdio that answers questions about the published "
+        "data release. Elections are downloaded to a cache folder when first needed.",
+    )
+    server.add_argument(
+        "--release", type=Path, help="read a local release folder instead of the published one"
+    )
+    server.add_argument("--cache", type=Path, help="cache folder (default: the user's cache)")
+    server.add_argument(
+        "--preload", action="store_true", help="load every election into the cache and exit"
     )
     return parser
 
@@ -396,6 +411,23 @@ def run_elections(args: argparse.Namespace) -> int:
     return 0
 
 
+def run_mcp(args: argparse.Namespace) -> int:
+    dataset = Dataset(cache=args.cache, release=args.release)
+    if args.preload:
+        for election in dataset.available:
+            dataset.ensure([election])
+        print(f"{len(dataset.available)} elections ready in {dataset.cache}")
+        return 0
+    try:
+        from andalucia_siel.mcp_server import build_server
+    except ModuleNotFoundError as exc:
+        if exc.name is None or exc.name.split(".")[0] not in ("mcp", "pydantic"):
+            raise
+        raise UsageError("the MCP server needs: pip install 'andalucia-siel[mcp]'") from None
+    build_server(dataset).run("stdio")
+    return 0
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
@@ -409,6 +441,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         "package": run_package,
         "status": run_status,
         "elections": run_elections,
+        "mcp": run_mcp,
     }
     if args.command is None:
         parser.print_help()
@@ -418,6 +451,6 @@ def main(argv: Sequence[str] | None = None) -> int:
     except (Cancelled, KeyboardInterrupt):
         print("Stopped. Everything fetched so far is saved; run again to resume.", file=sys.stderr)
         return 130
-    except (UsageError, SourceError, SpecError, DiskReserveError) as exc:
+    except (UsageError, SourceError, SpecError, DiskReserveError, DatasetError) as exc:
         print(f"siel: error: {exc}", file=sys.stderr)
         return 1

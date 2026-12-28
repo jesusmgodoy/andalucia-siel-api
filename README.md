@@ -53,6 +53,18 @@ siel package --output release --site docs   # build a full data release
 `siel archive` is resumable: run it again after an interruption and it carries
 on where it stopped. Requests are rate-limited (6 per second by default).
 
+## Ask an AI assistant
+
+`siel mcp` is an [MCP](https://modelcontextprotocol.io) server that lets Claude and
+other assistants query the published results, down to the polling station:
+
+```sh
+claude mcp add andalucia-siel -- uvx --from "andalucia-siel[mcp] @ git+https://github.com/jesusmgodoy/andalucia-siel-api.git" siel mcp
+```
+
+See the [MCP server guide](docs/mcp.md) for Claude Desktop, the tools and how to read
+the answers.
+
 ## How it works
 
 1. **Archive**: walks the territorial tree, from province to municipality,
@@ -73,6 +85,7 @@ on where it stopped. Requests are rate-limited (6 per second by default).
 |---|---|
 | [Usage](docs/usage.md) | Commands, options, resuming, running on a server |
 | [Output files and data quality](docs/data-quality.md) | File layout, columns, coverage and quality checks |
+| [MCP server](docs/mcp.md) | Connecting an AI assistant, tools and limits |
 | [Corrections](docs/corrections.md) | Source errors found, the rules that fix them and what remains |
 | [Publishing a release](docs/releasing.md) | Building and publishing a data edition |
 | [Migrating from v1](docs/migration.md) | v1 → v2 names for commands, files and columns |
