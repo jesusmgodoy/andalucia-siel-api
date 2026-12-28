@@ -75,10 +75,10 @@ footer{margin-top:3rem;padding-top:1rem;border-top:1px solid var(--line);color:v
 </ul>
 
 <h2 id="r">R package</h2>
-<p>The <code>eleccionesandalucia</code> package downloads this same data and returns it as tables by polling station, census section, municipality or province.</p>
+<p>The <code>eleccionesandalucia</code> package includes this same data and returns votes, seats and turnout as tables, for the whole region or by province, municipality, census section or polling station.</p>
 <pre><code>install.packages("remotes")
 remotes::install_github("jesusmgodoy/eleccionesandalucia")
-eleccionesandalucia::andalusia_municipalities(2026)</code></pre>
+eleccionesandalucia::andalusia_results(2026, "municipality")</code></pre>
 <p><a href="https://github.com/jesusmgodoy/eleccionesandalucia">Read the package guide</a>.</p>
 
 <h2 id="mcp">MCP server for AI assistants</h2>

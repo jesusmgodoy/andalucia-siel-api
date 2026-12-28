@@ -40,12 +40,12 @@ analyse the data.
 ### From R
 
 The [eleccionesandalucia](https://github.com/jesusmgodoy/eleccionesandalucia)
-package downloads the same data and returns it by polling station, census section,
-municipality or province:
+package includes the same data and returns the votes, seats and turnout for the whole
+region, or by province, municipality, census section or polling station:
 
 ```r
 remotes::install_github("jesusmgodoy/eleccionesandalucia")
-eleccionesandalucia::andalusia_municipalities(2026)
+eleccionesandalucia::andalusia_results(2026, "municipality")
 ```
 
 ## Quick start
