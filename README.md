@@ -16,16 +16,18 @@ published as documented, verifiable open data.
 - **Honest about quality**: every record carries a quality status. 2,834
   stations carry a verified correction of a known source error, each one
   checked against the source's own totals; 37 more are settled against the
-  official results published in BOJA; 194 that cannot be fixed are flagged,
-  never filled in.
+  official results published in BOJA. In the other 194 (0.17%) the Junta's own
+  figures are contradictory, impossible or missing: they are published as the
+  source gives them and flagged, never filled in.
 - **Reproducible**: one command rebuilds a release byte for byte from the
   archive.
 
 ## Download the data
 
 No installation needed. Pick an election on the
-**[download page](https://jesusmgodoy.github.io/andalucia-siel-api/)**, or get
-the files from the
+**[download page](https://jesusmgodoy.github.io/andalucia-siel-api/)** (also
+[in Spanish](https://jesusmgodoy.github.io/andalucia-siel-api/es/)), or get the
+files from the
 [latest data release](https://github.com/jesusmgodoy/andalucia-siel-api/releases/latest):
 one ZIP per election (7–12 MB), the full series (about 120 MB) and
 `SHA256SUMS.txt`.

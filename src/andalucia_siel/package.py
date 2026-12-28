@@ -33,6 +33,7 @@ SOURCE_LEGAL = "https://resultadoseleccionesandalucia.es/aviso-legal.html"
 ATTRIBUTION = "Información obtenida del Portal de la Junta de Andalucía"
 TYPE_NAMES = {5: "parliament", 1: "referendum"}
 TYPE_TITLES = {5: "Parliament of Andalusia", 1: "Andalusian referendums"}
+TYPE_TITLES_ES = {5: "Parlamento de Andalucía", 1: "Referendos de Andalucía"}
 GUIDES = ("README.md", "REUSE.md")
 QUALITY_ORDER = (
     "ok",
@@ -45,6 +46,10 @@ QUALITY_ORDER = (
 MONTHS = (
     "January", "February", "March", "April", "May", "June",
     "July", "August", "September", "October", "November", "December",
+)  # fmt: skip
+MONTHS_ES = (
+    "enero", "febrero", "marzo", "abril", "mayo", "junio",
+    "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre",
 )  # fmt: skip
 
 
@@ -121,6 +126,11 @@ def _size(n: int) -> str:
 def _quality(counts: Mapping[str, int]) -> list[tuple[str, int]]:
     known = [(k, counts[k]) for k in QUALITY_ORDER if counts.get(k)]
     return known + sorted((k, v) for k, v in counts.items() if k not in QUALITY_ORDER and v)
+
+
+def _flagged(counts: Mapping[str, int]) -> int:
+    """Stations whose source figures are contradictory, impossible or missing."""
+    return counts.get("inconsistent", 0) + counts.get("incomplete", 0)
 
 
 def build_release(
@@ -277,7 +287,7 @@ def _guide(name: str, catalog: Mapping[str, Any]) -> str:
             "STATIONS": _number(catalog["stations"]),
             "OK": _number(quality.get("ok", 0)),
             "CORRECTED": _number(quality.get("corrected", 0)),
-            "FLAGGED": _number(quality.get("inconsistent", 0) + quality.get("incomplete", 0)),
+            "FLAGGED": _number(_flagged(quality)),
             "OFFICIAL": _number(
                 quality.get("official_confirmed", 0) + quality.get("official_zero", 0)
             ),
@@ -291,43 +301,72 @@ def _guide(name: str, catalog: Mapping[str, Any]) -> str:
     )
 
 
+def _spanish_number(value: int) -> str:
+    return _number(value).replace(",", ".")
+
+
+def _spanish_label(label: str) -> str:
+    """An ``election_label`` in Spanish: "17 May 2026" becomes "17 de mayo de 2026"."""
+    *day, month, year = label.split()
+    return " de ".join([*day, MONTHS_ES[MONTHS.index(month)], year])
+
+
 def write_site(catalog: Mapping[str, Any], folder: Path) -> None:
-    """Write the download page and its catalog into ``folder`` (e.g. GitHub Pages' docs/)."""
-    folder.mkdir(parents=True, exist_ok=True)
+    """Write the download page and its catalog into ``folder`` (e.g. GitHub Pages' docs/).
+
+    The page is in English, with a Spanish version in ``es/``.
+    """
+    (folder / "es").mkdir(parents=True, exist_ok=True)
+    (folder / "index.html").write_text(_page(catalog, spanish=False), encoding="utf-8")
+    (folder / "es" / "index.html").write_text(_page(catalog, spanish=True), encoding="utf-8")
+    (folder / "catalog.json").write_text(
+        json.dumps(catalog, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+    )
+
+
+def _page(catalog: Mapping[str, Any], *, spanish: bool) -> str:
+    elections = catalog["elections"]
+    stations = catalog["stations"]
+    number = _spanish_number if spanish else _number
+    flagged = _flagged(catalog["station_quality"])
+    share = f"{100 * flagged / max(stations, 1):.2f}"
+    if spanish:
+        types = sorted({item["election_type"] for item in elections})
+        scope = ", ".join(TYPE_TITLES_ES.get(t, f"tipo {t}") for t in types)
+        share = share.replace(".", ",") + "\N{NO-BREAK SPACE}%"
+        elections_phrase = f"{len(elections)} {'elección' if len(elections) == 1 else 'elecciones'}"
+        stations_phrase = f"{number(stations)} {'mesa' if stations == 1 else 'mesas'}"
+    else:
+        scope = catalog["scope"]
+        share += "%"
+        elections_phrase = _plural(len(elections), "election")
+        stations_phrase = _plural(stations, "polling station")
     rows = []
-    for item in catalog["elections"]:
-        badges = "".join(
-            f'<span class="badge {html.escape(k)}">{html.escape(k)} {_number(v)}</span>'
-            for k, v in item["station_quality"].items()
-        )
+    for item in elections:
+        label = html.escape(_spanish_label(item["label"]) if spanish else item["label"])
+        size = _size(item["bytes"])
+        count = _flagged(item["station_quality"])
+        notice = f"<b>{number(count)}</b>" if count else "0"
         rows.append(
-            '<div class="election">'
-            f"<div><h3>{item['election'] // 100}</h3>"
-            f'<p class="date">{html.escape(item["label"])}</p></div>'
-            f'<div class="tables"><strong>{_number(item["stations"])}</strong> '
-            "<span>polling stations</span></div>"
-            f'<div class="badges">{badges}</div>'
-            f'<a class="download" href="{html.escape(item["url"])}">Download ZIP'
-            f"<span>{_size(item['bytes'])}</span></a>"
-            "</div>"
+            f'<tr><th scope="row">{label}</th><td>{number(item["stations"])}</td>'
+            f"<td>{notice}</td>"
+            f'<td><a href="{html.escape(item["url"])}" aria-label="{size}, ZIP, {label}">'
+            f"{size}</a></td></tr>"
         )
-    quality = catalog["station_quality"]
-    page = _fill(
-        _template("download_page.html"),
+    return _fill(
+        _template("download_page.es.html" if spanish else "download_page.html"),
         {
-            "SCOPE": html.escape(catalog["scope"]),
-            "ELECTIONS": str(len(catalog["elections"])),
-            "ELECTIONS_WORD": "election" if len(catalog["elections"]) == 1 else "elections",
-            "FIRST": str(catalog["elections"][-1]["election"] // 100),
-            "LAST": str(catalog["elections"][0]["election"] // 100),
-            "STATIONS": _number(catalog["stations"]),
-            "CORRECTED": _number(quality.get("corrected", 0)),
-            "FLAGGED": _number(quality.get("inconsistent", 0) + quality.get("incomplete", 0)),
-            "OFFICIAL": _number(
-                quality.get("official_confirmed", 0) + quality.get("official_zero", 0)
-            ),
+            "STYLE": _template("download_page.css"),
+            "SCOPE": html.escape(scope),
+            "ELECTIONS_PHRASE": elections_phrase,
+            "STATIONS_PHRASE": stations_phrase,
+            "FIRST": str(elections[-1]["election"] // 100),
+            "LAST": str(elections[0]["election"] // 100),
+            "STATIONS": number(stations),
+            "CORRECTED": number(catalog["station_quality"].get("corrected", 0)),
+            "FLAGGED": number(flagged),
+            "FLAGGED_PCT": share,
             "EDITION": html.escape(catalog["edition"]),
-            "VERSION": html.escape(catalog["version"]),
             "ALL_URL": html.escape(catalog["all"]["url"]),
             "ALL_SIZE": _size(catalog["all"]["bytes"]),
             "RELEASE": html.escape(catalog["release_url"]),
@@ -337,8 +376,4 @@ def write_site(catalog: Mapping[str, Any], folder: Path) -> None:
             "ATTRIBUTION": html.escape(catalog["attribution"]),
             "ROWS": "\n".join(rows),
         },
-    )
-    (folder / "index.html").write_text(page, encoding="utf-8")
-    (folder / "catalog.json").write_text(
-        json.dumps(catalog, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
     )

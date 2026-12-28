@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 
 from andalucia_siel import cli
-from andalucia_siel.package import election_label, file_name
+from andalucia_siel.package import _spanish_label, election_label, file_name
 from andalucia_siel.replay import ReplayTransport
 from tests.conftest import ELECTION
 from tests.test_cli import offline  # noqa: F401  (fixture)
@@ -70,6 +70,20 @@ def test_release_holds_zips_catalog_checksums_and_guide(
     assert "{{" not in page
     assert single in page
     assert '<html lang="en">' in page
+    assert "1 election and 2 polling stations" in page
+    assert "Flagged stations: 0 of 2 (0.00%)" in page
+    spanish = (tmp_path / "site" / "es" / "index.html").read_text()
+    assert "{{" not in spanish
+    assert single in spanish
+    assert '<html lang="es">' in spanish
+    assert "1 elección y 2 mesas" in spanish
+    assert "17 de mayo de 2026" in spanish
+    assert "Mesas con avisos: 0 de 2 (0,00\N{NO-BREAK SPACE}%)" in spanish
+    assert 'href="es/"' in page
+    assert 'href="../"' in spanish
+    for text in (page, spanish):
+        assert "<script" not in text
+        assert len(text.encode()) < 14_000  # fits in the first round trip, even uncompressed
     assert (tmp_path / "site" / "catalog.json").exists()
 
 
@@ -93,6 +107,8 @@ def test_labels_and_names() -> None:
     days = {"election_days": {"5": {"198205": "1982-05-23"}}}
     assert election_label(5, 198205, days) == "23 May 1982"
     assert election_label(5, 202605, {}) == "May 2026"
+    assert _spanish_label("23 May 1982") == "23 de mayo de 1982"
+    assert _spanish_label("May 2026") == "mayo de 2026"
     assert file_name(5, 198205) == "andalusia-parliament-198205.zip"
     assert file_name(5, span="1982-2026") == "andalusia-parliament-1982-2026.zip"
     assert date.fromisoformat(EDITION)
