@@ -1,5 +1,0 @@
-# El .gitignore de la raíz excluye data*/, que aquí son carpetas del paquete.
-!/data/
-!/data-raw/
-*.tar.gz
-*.Rcheck/
