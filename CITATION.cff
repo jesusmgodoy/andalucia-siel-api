@@ -5,11 +5,11 @@ title: Andalusian election results by polling station (1982–2026)
 authors:
   - family-names: Godoy
     given-names: Jesus M.
-version: "2026-12-21"
-date-released: 2026-12-21
+version: "2026-12-28"
+date-released: 2026-12-28
 url: https://jesusmgodoy.github.io/andalucia-siel-api/
 repository-code: https://github.com/jesusmgodoy/andalucia-siel-api
-repository-artifact: https://github.com/jesusmgodoy/andalucia-siel-api/releases/tag/data-2026-12-21
+repository-artifact: https://github.com/jesusmgodoy/andalucia-siel-api/releases/tag/data-2026-12-28
 abstract: >-
   Results of the 13 elections to the Parliament of Andalusia held between 1982
   and 2026, for 114,943 polling stations, built from the official data of the

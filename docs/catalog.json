@@ -1,12 +1,12 @@
 {
-  "version": "data-2026-12-21",
-  "edition": "2026-12-21",
+  "version": "data-2026-12-28",
+  "edition": "2026-12-28",
   "scope": "Parliament of Andalusia",
   "source": "https://resultadoseleccionesandalucia.es/",
   "source_legal": "https://resultadoseleccionesandalucia.es/aviso-legal.html",
   "attribution": "Información obtenida del Portal de la Junta de Andalucía",
   "repository": "https://github.com/jesusmgodoy/andalucia-siel-api",
-  "release_url": "https://github.com/jesusmgodoy/andalucia-siel-api/releases/tag/data-2026-12-21",
+  "release_url": "https://github.com/jesusmgodoy/andalucia-siel-api/releases/tag/data-2026-12-28",
   "corrections_applied": true,
   "stations": 114943,
   "station_quality": {
@@ -19,9 +19,9 @@
   },
   "all": {
     "filename": "andalusia-parliament-1982-2026.zip",
-    "url": "https://github.com/jesusmgodoy/andalucia-siel-api/releases/download/data-2026-12-21/andalusia-parliament-1982-2026.zip",
-    "bytes": 122349662,
-    "sha256": "dc089b21994f9ce7038415b829c1b79e02f786dae8b6448c8542d064cda29cd4"
+    "url": "https://github.com/jesusmgodoy/andalucia-siel-api/releases/download/data-2026-12-28/andalusia-parliament-1982-2026.zip",
+    "bytes": 122356691,
+    "sha256": "00208d672b0b6bf367ca4d56bfc9863464173c918292b003cd1385141516ce31"
   },
   "elections": [
     {
@@ -39,9 +39,9 @@
       "coverage_basis": "api_declared_count",
       "failed_requests": 17,
       "filename": "andalusia-parliament-202605.zip",
-      "url": "https://github.com/jesusmgodoy/andalucia-siel-api/releases/download/data-2026-12-21/andalusia-parliament-202605.zip",
-      "bytes": 11381906,
-      "sha256": "a690bb6a09db543a10672f0eae9a8e04461573ff2f2954a011d22540dca797fc"
+      "url": "https://github.com/jesusmgodoy/andalucia-siel-api/releases/download/data-2026-12-28/andalusia-parliament-202605.zip",
+      "bytes": 11382578,
+      "sha256": "4d0fe85fe17de2fb6dde38aa5e84a89807cf6d09aede98289db37e2a0688304a"
     },
     {
       "election_type": 5,
@@ -61,9 +61,9 @@
       "coverage_basis": "official_physical_tables",
       "failed_requests": 107,
       "filename": "andalusia-parliament-202206.zip",
-      "url": "https://github.com/jesusmgodoy/andalucia-siel-api/releases/download/data-2026-12-21/andalusia-parliament-202206.zip",
-      "bytes": 11463457,
-      "sha256": "c56c3b889f2e946575f750fc4e429e03de6b899ec4aed20005ccdeb181dcbed4"
+      "url": "https://github.com/jesusmgodoy/andalucia-siel-api/releases/download/data-2026-12-28/andalusia-parliament-202206.zip",
+      "bytes": 11464602,
+      "sha256": "221895cd97130a9276ea5719909e7cc69e4b61195e8a426c17c8e040e895db4a"
     },
     {
       "election_type": 5,
@@ -86,9 +86,9 @@
       "coverage_basis": "official_physical_tables",
       "failed_requests": 102,
       "filename": "andalusia-parliament-201812.zip",
-      "url": "https://github.com/jesusmgodoy/andalucia-siel-api/releases/download/data-2026-12-21/andalusia-parliament-201812.zip",
-      "bytes": 11130662,
-      "sha256": "bbb62e221701e81c3b643f10296b8b3d33878d8a0c2b71b660d10db382f14ac4"
+      "url": "https://github.com/jesusmgodoy/andalucia-siel-api/releases/download/data-2026-12-28/andalusia-parliament-201812.zip",
+      "bytes": 11131651,
+      "sha256": "a59ebae617e9d64d037ec664c862bc5191d8528499b830027fde79c441928bcb"
     },
     {
       "election_type": 5,
@@ -108,9 +108,9 @@
       "coverage_basis": "api_declared_count",
       "failed_requests": 102,
       "filename": "andalusia-parliament-201503.zip",
-      "url": "https://github.com/jesusmgodoy/andalucia-siel-api/releases/download/data-2026-12-21/andalusia-parliament-201503.zip",
-      "bytes": 10727799,
-      "sha256": "193fee66bee3cc5c4b9fe039c37bf071552f42bbed021e016351a6574a6e8048"
+      "url": "https://github.com/jesusmgodoy/andalucia-siel-api/releases/download/data-2026-12-28/andalusia-parliament-201503.zip",
+      "bytes": 10728327,
+      "sha256": "08c4a493539dddf083e3fc134448b9dbb06d19d453e2919bd3e01c3b07ece2fb"
     },
     {
       "election_type": 5,
@@ -127,9 +127,9 @@
       "coverage_basis": "api_declared_count",
       "failed_requests": 130,
       "filename": "andalusia-parliament-201203.zip",
-      "url": "https://github.com/jesusmgodoy/andalucia-siel-api/releases/download/data-2026-12-21/andalusia-parliament-201203.zip",
-      "bytes": 11920335,
-      "sha256": "014a7d838c8da0d1781b8ea1a9f3f7972c4f1f21eda1bc160b653e0d11da087e"
+      "url": "https://github.com/jesusmgodoy/andalucia-siel-api/releases/download/data-2026-12-28/andalusia-parliament-201203.zip",
+      "bytes": 11921190,
+      "sha256": "3ac2650f247e55b641542ed80691160374486458a00d5e4a4287589a68bd3f84"
     },
     {
       "election_type": 5,
@@ -146,9 +146,9 @@
       "coverage_basis": "api_declared_count",
       "failed_requests": 101,
       "filename": "andalusia-parliament-200803.zip",
-      "url": "https://github.com/jesusmgodoy/andalucia-siel-api/releases/download/data-2026-12-21/andalusia-parliament-200803.zip",
-      "bytes": 9938270,
-      "sha256": "c04c32916482e4d57eb82b0f1392740d39f5764e1c70ae274ec1af6d05aae7bb"
+      "url": "https://github.com/jesusmgodoy/andalucia-siel-api/releases/download/data-2026-12-28/andalusia-parliament-200803.zip",
+      "bytes": 9938872,
+      "sha256": "46542acc07940c3bb115846181c3f84f3bd42e5b62aa96c2167e2892329a540f"
     },
     {
       "election_type": 5,
@@ -168,9 +168,9 @@
       "coverage_basis": "api_declared_count",
       "failed_requests": 86,
       "filename": "andalusia-parliament-200403.zip",
-      "url": "https://github.com/jesusmgodoy/andalucia-siel-api/releases/download/data-2026-12-21/andalusia-parliament-200403.zip",
-      "bytes": 9303131,
-      "sha256": "20b49ea73c6dd73e394d9941cfac21168b72caabf96c5a6adda45b78c7b3691a"
+      "url": "https://github.com/jesusmgodoy/andalucia-siel-api/releases/download/data-2026-12-28/andalusia-parliament-200403.zip",
+      "bytes": 9303604,
+      "sha256": "86207481143714b36a99339534f54637c7c82c4ce7842c85efcee72329477b96"
     },
     {
       "election_type": 5,
@@ -187,9 +187,9 @@
       "coverage_basis": "api_declared_count",
       "failed_requests": 97,
       "filename": "andalusia-parliament-200003.zip",
-      "url": "https://github.com/jesusmgodoy/andalucia-siel-api/releases/download/data-2026-12-21/andalusia-parliament-200003.zip",
-      "bytes": 8656072,
-      "sha256": "1e9b618e571cfdb1b6a80edc6c12473fcfdabb19fbcf6cc25e585e8a87166c83"
+      "url": "https://github.com/jesusmgodoy/andalucia-siel-api/releases/download/data-2026-12-28/andalusia-parliament-200003.zip",
+      "bytes": 8656559,
+      "sha256": "245f5a78ea46fcde538abfb61d9a1a755654e3184bdb73488ada2ee50390022c"
     },
     {
       "election_type": 5,
@@ -210,9 +210,9 @@
       "coverage_basis": "api_declared_count",
       "failed_requests": 95,
       "filename": "andalusia-parliament-199603.zip",
-      "url": "https://github.com/jesusmgodoy/andalucia-siel-api/releases/download/data-2026-12-21/andalusia-parliament-199603.zip",
-      "bytes": 7889243,
-      "sha256": "fcdd42a9060b586f350825c8b345e784c32921ca268d9b81f26b56e070f94b38"
+      "url": "https://github.com/jesusmgodoy/andalucia-siel-api/releases/download/data-2026-12-28/andalusia-parliament-199603.zip",
+      "bytes": 7889715,
+      "sha256": "1224d92ccf5e72221f044f8423c237ef64f9fca7db6df582a4e9ee74ae158db4"
     },
     {
       "election_type": 5,
@@ -229,9 +229,9 @@
       "coverage_basis": "api_declared_count",
       "failed_requests": 87,
       "filename": "andalusia-parliament-199406.zip",
-      "url": "https://github.com/jesusmgodoy/andalucia-siel-api/releases/download/data-2026-12-21/andalusia-parliament-199406.zip",
-      "bytes": 7442067,
-      "sha256": "92d27a96c5cf013a96e1cd426fb26b745bac86fd44158b5e36eb4bf0aa850993"
+      "url": "https://github.com/jesusmgodoy/andalucia-siel-api/releases/download/data-2026-12-28/andalusia-parliament-199406.zip",
+      "bytes": 7442479,
+      "sha256": "f98aec542491992c6277426e2c3c3400c6b0b0406d5df7bd60175754e2718427"
     },
     {
       "election_type": 5,
@@ -256,9 +256,9 @@
       "coverage_basis": "api_declared_count",
       "failed_requests": 122,
       "filename": "andalusia-parliament-199006.zip",
-      "url": "https://github.com/jesusmgodoy/andalucia-siel-api/releases/download/data-2026-12-21/andalusia-parliament-199006.zip",
-      "bytes": 8061565,
-      "sha256": "3d4cfd9540733d0188cae68841c183916be615ea8887baf6593146b7d199e31b"
+      "url": "https://github.com/jesusmgodoy/andalucia-siel-api/releases/download/data-2026-12-28/andalusia-parliament-199006.zip",
+      "bytes": 8061823,
+      "sha256": "37de5eb536dc42758262d4d3aad21b124e54ca36f2f04e0e07bef250f5535c2c"
     },
     {
       "election_type": 5,
@@ -279,9 +279,9 @@
       "coverage_basis": "api_declared_count",
       "failed_requests": 148,
       "filename": "andalusia-parliament-198606.zip",
-      "url": "https://github.com/jesusmgodoy/andalucia-siel-api/releases/download/data-2026-12-21/andalusia-parliament-198606.zip",
-      "bytes": 7204680,
-      "sha256": "9062c5838b89e1d19176550d6565b81950e1458b87883c0129e2b5daf3792008"
+      "url": "https://github.com/jesusmgodoy/andalucia-siel-api/releases/download/data-2026-12-28/andalusia-parliament-198606.zip",
+      "bytes": 7204827,
+      "sha256": "5222326a99999ab1d451c74ca65c950bb42676c67e9ed38755f8a8c599231338"
     },
     {
       "election_type": 5,
@@ -299,9 +299,9 @@
       "coverage_basis": "api_declared_count",
       "failed_requests": 140,
       "filename": "andalusia-parliament-198205.zip",
-      "url": "https://github.com/jesusmgodoy/andalucia-siel-api/releases/download/data-2026-12-21/andalusia-parliament-198205.zip",
-      "bytes": 7270891,
-      "sha256": "279e83f96d4b18b27dec5edcca3b9b2d805f9e1eae52f1ee3c347daffa9ea4af"
+      "url": "https://github.com/jesusmgodoy/andalucia-siel-api/releases/download/data-2026-12-28/andalusia-parliament-198205.zip",
+      "bytes": 7270892,
+      "sha256": "1d5709ca56bd41c007f160e2eb9a3729cb227c8fe22c555bddde99086f8f3d9b"
     }
   ]
 }
