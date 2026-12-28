@@ -37,6 +37,17 @@ list), a long-format table, the original API responses and a data guide.
 Empty cells mean *unknown*, not zero: check `quality_status` before you
 analyse the data.
 
+### From R
+
+The [`eleccionesandalucia`](r-package/README.md) package (documentation in
+Spanish) downloads the same data and returns it by polling station, census
+section, municipality or province:
+
+```r
+remotes::install_github("jesusmgodoy/andalucia-siel-api", subdir = "r-package")
+eleccionesandalucia::and_municipios(2026)
+```
+
 ## Quick start
 
 To build the data yourself (Python 3.11 or later):

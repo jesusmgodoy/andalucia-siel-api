@@ -1,0 +1,45 @@
+{
+  "_nota": "Cifras transcritas de los resultados oficiales del escrutinio general publicados en el BOJA por la Junta Electoral de Andalucía (copias en las memorias de resultados del Parlamento de Andalucía). 1986 y 2004 son escaneos leídos a mano y contrastados con OCR; 2015-2022 son PDF con texto. En 1986 'candidaturas' es la fila que el BOJA llama 'votos válidos' (votantes = válidos + nulos + blancos).",
+  "fuentes": {
+    "198606": "BOJA núm. 78, 9 de agosto de 1986, págs. 2.737-2.738 — https://www.parlamentodeandalucia.es/documents/20121/397869/1986.Memoria+de+resultados+electorales.+ELECCIONES+1986.pdf/6101efb0-8a52-0466-96fe-5a799ebc8fff",
+    "200403": "BOJA núm. 62, 30 de marzo de 2004, pág. 7.750 — https://www.parlamentodeandalucia.es/documents/20121/397869/2004.Memoria+de+resultados+electorales.+ELECCIONES+2004.pdf/d517c77a-3615-6f9d-5a3e-333e36ec1381",
+    "201503": "BOJA núm. 71, 15 de abril de 2015, págs. 10-11 — https://www.parlamentodeandalucia.es/documents/20121/397869/2015.Memoria+de+resultados+electorales.+ELECCIONES+2015.pdf/0b92d9fb-4fd2-5f79-81c1-6f0d42f434df",
+    "201812": "BOJA núm. 248, 26 de diciembre de 2018, pág. 11 — https://www.parlamentodeandalucia.es/documents/20121/397869/2018.Memoria+de+resultados+electorales.+ELECCIONES+2018.pdf/4e787359-b8b6-a2be-4407-7c5be73e1656",
+    "202206": "BOJA núm. 132, 12 de julio de 2022, pág. 11436/1-2 — https://cdn.juntadeandalucia.es/boja/2022/132/BOJA22-132-00008-11436-01_00264695.pdf"
+  },
+  "resultados": {
+    "198606": {
+      "Almería": {"electores": 313644, "votantes": 213443, "candidaturas": 209975, "nulos": 2627, "blancos": 841,
+        "partidos": {"PSOE-A": 98893, "AP-PDP-PL": 54544, "IU-CA": 25912, "CDS": 12804, "PA": 6470, "PRD": 5993, "MUC": 2591, "PSPA": 1771, "PH": 506, "LA": 491}},
+      "Cádiz": {"electores": 722746, "votantes": 479975, "candidaturas": 467137, "nulos": 10629, "blancos": 2209,
+        "partidos": {"PSOE-A": 243187, "AP-PDP-PL": 89865, "IU-CA": 53339, "PA": 48242, "CDS": 16944, "MUC": 5845, "PSPA": 4117, "PRD": 2760, "PH": 1560, "LA": 1278}},
+      "Córdoba": {"electores": 553692, "votantes": 422544, "candidaturas": 414396, "nulos": 5297, "blancos": 1303,
+        "partidos": {"PSOE-A": 148663, "IU-CA": 137214, "AP-PDP-PL": 88002, "PA": 17995, "CDS": 13718, "PRD": 4605, "MUC": 4098, "PSPA": 1358, "PH": 510, "LA": 352}},
+      "Granada": {"electores": 582967, "votantes": 403564, "candidaturas": 393382, "nulos": 4839, "blancos": 1464,
+        "partidos": {"PSOE-A": 179533, "AP-PDP-PL": 107612, "IU-CA": 57895, "CDS": 16480, "MUC": 11503, "PA": 10785, "PSPA": 9005, "PRD": 2265, "MFE": 809, "PH": 790, "LA": 683}},
+      "Huelva": {"electores": 314246, "votantes": 212672, "candidaturas": 208170, "nulos": 3668, "blancos": 834,
+        "partidos": {"PSOE-A": 113301, "AP-PDP-PL": 43758, "IU-CA": 26834, "PA": 10442, "CDS": 6841, "PSPA": 1620, "PRD": 1492, "PH": 514, "LA": 487}},
+      "Jaén": {"electores": 487364, "votantes": 370090, "candidaturas": 363719, "nulos": 5382, "blancos": 989,
+        "partidos": {"PSOE-A": 178975, "AP-PDP-PL": 97666, "IU-CA": 57045, "CDS": 12345, "PA": 9856, "MUC": 2659, "PRD": 2199, "PSPA": 1482, "PH": 637, "LA": 520}},
+      "Málaga": {"electores": 743091, "votantes": 496880, "candidaturas": 486453, "nulos": 8099, "blancos": 1888,
+        "partidos": {"PSOE-A": 232021, "AP-PDP-PL": 104909, "IU-CA": 101279, "PA": 22680, "CDS": 16877, "MUC": 6622, "PSPA": 3746, "PRD": 3430, "PH": 1115, "LA": 986}},
+      "Sevilla": {"electores": 1101382, "votantes": 806522, "candidaturas": 793473, "nulos": 10283, "blancos": 2766,
+        "partidos": {"PSOE-A": 386940, "AP-PDP-PL": 159129, "IU-CA": 139371, "PA": 70477, "MUC": 14687, "CDS": 13669, "PSPA": 3461, "PRD": 3190, "PH": 1350, "LA": 1199}}
+    },
+    "200403": {
+      "Almería": {"electores": 427305, "votantes": 306943, "candidaturas": 301477, "nulos": 1883, "blancos": 3583, "partidos": {}}
+    },
+    "201503": {
+      "Sevilla": {"electores": 1529822, "votantes": 1006142, "candidaturas": 981506, "nulos": 10923, "blancos": 13713,
+        "partidos": {"PSOE-A": 380093, "PP": 219171, "PODEMOS": 165806, "C's": 91390, "IULV-CA": 70067, "UPyD": 18540, "PA": 16571, "PACMA": 7755, "VOX": 8002, "CILUS": 3844, "FE de las JONS": 1028, "RECORTES CERO SEVILLA": 894, "PCPE": 561, "SyR": 480, "LYG": 317, "PNdeA": 302}}
+    },
+    "201812": {
+      "Sevilla": {"electores": 1539977, "votantes": 912305, "candidaturas": 874753, "nulos": 21515, "blancos": 16037,
+        "partidos": {"PSOE-A": 266875, "PP": 147078, "Cs": 158345, "ADELANTE ANDALUCÍA": 168290, "VOX": 95512}}
+    },
+    "202206": {
+      "Sevilla": {"electores": 1558781, "votantes": 927838, "candidaturas": 906832, "nulos": 11341, "blancos": 9665,
+        "partidos": {"PP": 367561, "PSOE-A": 243885, "VOX": 104759, "PorA": 76603, "ADELANTE ANDALUCÍA-ANDALUCISTAS": 57431}}
+    }
+  }
+}

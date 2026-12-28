@@ -1,0 +1,34 @@
+name: R package
+
+on:
+  push:
+    paths: ["r-package/**", ".github/workflows/r-package.yml"]
+  pull_request:
+    paths: ["r-package/**", ".github/workflows/r-package.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: r-lib/actions/setup-r@1e03434f9fdf4224c0fdecbfa86c12cc9505979a # v2
+        with:
+          use-public-rspm: true
+      - uses: r-lib/actions/setup-r-dependencies@1e03434f9fdf4224c0fdecbfa86c12cc9505979a # v2
+        with:
+          working-directory: r-package
+          extra-packages: any::rcmdcheck
+          needs: check
+      - uses: r-lib/actions/check-r-package@1e03434f9fdf4224c0fdecbfa86c12cc9505979a # v2
+        with:
+          working-directory: r-package
+          args: 'c("--no-manual", "--as-cran")'
+        env:
+          ELECCIONES_TEST_RED: "true"

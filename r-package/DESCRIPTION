@@ -1,0 +1,31 @@
+Package: eleccionesandalucia
+Title: Resultados de las Elecciones al Parlamento de Andalucía por Mesa
+Version: 0.1.0
+Authors@R:
+    person("Jesus M.", "Godoy", role = c("aut", "cre"),
+           email = "285384457+jesusmgodoy@users.noreply.github.com")
+Description: Descarga los resultados de todas las elecciones al Parlamento de
+    Andalucía desde 1982 y los devuelve como tablas listas para analizar, por
+    mesa electoral, sección censal, municipio o provincia. Los datos proceden
+    de la API oficial SIEL de la Junta de Andalucía
+    <https://resultadoseleccionesandalucia.es/>, en la edición documentada y
+    verificada que publica el proyecto 'andalucia-siel-api'
+    <https://github.com/jesusmgodoy/andalucia-siel-api>. Cada registro indica
+    su calidad: correcto, corregido, contrastado con el resultado oficial o
+    dudoso. Complementa al paquete 'infoelectoral', que no cubre las
+    elecciones autonómicas.
+License: MIT + file LICENSE
+URL: https://github.com/jesusmgodoy/andalucia-siel-api
+BugReports: https://github.com/jesusmgodoy/andalucia-siel-api/issues
+Encoding: UTF-8
+Language: es
+LazyData: true
+Depends:
+    R (>= 4.1.0)
+Imports:
+    digest,
+    utils
+Suggests:
+    testthat (>= 3.0.0)
+Config/testthat/edition: 3
+RoxygenNote: 7.3.3

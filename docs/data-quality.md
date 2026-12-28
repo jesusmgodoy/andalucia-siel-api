@@ -113,5 +113,5 @@ or sections for that municipality), `zero_summary_without_count`,
   `incomplete` with `cera_unavailable` and empty figures.
 - In 2026 the SIEL total electorate includes CERA. When comparing turnout with
   other publications, state which electorate is used.
-- The 231 stations still flagged after corrections, and why they cannot be
+- The 194 stations still flagged after corrections, and why they cannot be
   fixed, are listed in [corrections](corrections.md).
