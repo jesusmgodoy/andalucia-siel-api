@@ -3,21 +3,21 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Resultados electorales por mesa: {{SCOPE}}, {{FIRST}}–{{LAST}}</title>
-<meta name="description" content="Descarga los resultados por mesa electoral ({{SCOPE}}, {{FIRST}}–{{LAST}}) en archivos CSV elaborados con los datos oficiales de la Junta de Andalucía.">
+<title>Resultados de las elecciones andaluzas por mesa electoral ({{FIRST}}–{{LAST}})</title>
+<meta name="description" content="Descarga los resultados de las elecciones al Parlamento de Andalucía por mesa electoral, de {{FIRST}} a {{LAST}}, en archivos CSV elaborados con los datos oficiales de la Junta de Andalucía.">
 <meta name="color-scheme" content="light dark">
 <link rel="canonical" href="https://jesusmgodoy.github.io/andalucia-siel-api/es/">
 <link rel="alternate" hreflang="en" href="https://jesusmgodoy.github.io/andalucia-siel-api/">
 <link rel="alternate" hreflang="es" href="https://jesusmgodoy.github.io/andalucia-siel-api/es/">
 <link rel="icon" href="data:,">
-<style>
+{{DATA}}<style>
 {{STYLE}}</style>
 </head>
 <body>
 <nav><a href="../" hreflang="en" lang="en">English</a></nav>
 <main>
-<h1>Resultados electorales: {{SCOPE}}</h1>
-<p>Resultados por mesa electoral, {{FIRST}}–{{LAST}}: {{ELECTIONS_PHRASE}} y {{STATIONS_PHRASE}}, en archivos CSV elaborados con los datos oficiales de la Junta de Andalucía.</p>
+<h1>Resultados de las elecciones andaluzas por mesa electoral ({{FIRST}}–{{LAST}})</h1>
+<p>{{ELECTIONS_PHRASE}} al Parlamento de Andalucía y {{STATIONS_PHRASE}}, en archivos CSV elaborados con los datos oficiales de la Junta de Andalucía.</p>
 <a class="all" href="{{ALL_URL}}">Descargar todo (ZIP, {{ALL_SIZE}})</a>
 
 <table id="downloads">
@@ -33,6 +33,18 @@
 <li>Una celda vacía significa dato desconocido, no cero.</li>
 <li>Mira <code>quality_status</code> antes de analizar. El <code>README.md</code> de cada ZIP explica cada valor (en inglés, como los nombres de las columnas).</li>
 </ul>
+
+<h2 id="r">Paquete para R</h2>
+<p>El paquete <code>eleccionesandalucia</code> descarga estos mismos datos y los devuelve como tablas por mesa, sección censal, municipio o provincia.</p>
+<pre><code>install.packages("remotes")
+remotes::install_github("jesusmgodoy/eleccionesandalucia")
+eleccionesandalucia::andalusia_municipalities(2026)</code></pre>
+<p><a href="https://github.com/jesusmgodoy/eleccionesandalucia" hreflang="en">Ver la guía del paquete (en inglés)</a>.</p>
+
+<h2 id="mcp">MCP para asistentes de IA</h2>
+<p>El MCP conecta estos datos con Claude u otro asistente compatible, para consultarlos con preguntas como «¿Cómo ha cambiado la participación en El Ejido desde 1986?». Funciona en tu ordenador y necesita <a href="https://docs.astral.sh/uv/" hreflang="en">uv</a>. En Claude Code se añade así:</p>
+<pre><code>claude mcp add andalucia-siel -- uvx --from "andalucia-siel[mcp] @ git+{{REPOSITORY}}.git" siel mcp</code></pre>
+<p><a href="{{REPOSITORY}}/blob/main/docs/mcp.md" hreflang="en">Ver cómo instalarlo en Claude Desktop y otros programas (en inglés)</a>.</p>
 
 <h2 id="quality">Errores de la fuente</h2>
 <p>Mesas con avisos: {{FLAGGED}} de {{STATIONS}} ({{FLAGGED_PCT}}). En la propia base de datos de la Junta, sus cifras se contradicen, son imposibles o faltan, y ningún otro dato oficial permite aclararlas. Se publican tal como las da la Junta, junto a sus respuestas originales.</p>

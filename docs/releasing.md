@@ -30,7 +30,8 @@ This writes into a new, empty folder:
 | `README.md`, `REUSE.md` | The data guide and the reuse conditions, also inside every ZIP |
 
 With `--site docs` it also writes the download page, `docs/index.html` in English
-and `docs/es/index.html` in Spanish, and `docs/catalog.json`.
+and `docs/es/index.html` in Spanish, `docs/catalog.json` and `docs/sitemap.xml`.
+Set the new edition in `CITATION.cff` too.
 Every figure in the guide and on the page is computed from the exports.
 
 The release name defaults to `data-<edition>`; change it with
@@ -62,8 +63,8 @@ gh release create data-2026-12-20 release-2026-12-20/*.zip \
   --title "Data edition 2026-12-20" --notes-file release-2026-12-20/README.md
 ```
 
-Then commit the new `docs/index.html`, `docs/es/index.html` and
-`docs/catalog.json` to `main`.
+Then commit the new `docs/index.html`, `docs/es/index.html`, `docs/catalog.json`,
+`docs/sitemap.xml` and `CITATION.cff` to `main`.
 
 ## Editions
 

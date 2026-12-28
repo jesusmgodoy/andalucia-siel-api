@@ -70,21 +70,34 @@ def test_release_holds_zips_catalog_checksums_and_guide(
     assert "{{" not in page
     assert single in page
     assert '<html lang="en">' in page
-    assert "1 election and 2 polling stations" in page
+    assert "1 election to the Parliament of Andalusia and 2 polling stations" in page
     assert "Flagged stations: 0 of 2 (0.00%)" in page
     spanish = (tmp_path / "site" / "es" / "index.html").read_text()
     assert "{{" not in spanish
     assert single in spanish
     assert '<html lang="es">' in spanish
-    assert "1 elección y 2 mesas" in spanish
+    assert "1 elección al Parlamento de Andalucía y 2 mesas" in spanish
     assert "17 de mayo de 2026" in spanish
     assert "Mesas con avisos: 0 de 2 (0,00\N{NO-BREAK SPACE}%)" in spanish
     assert 'href="es/"' in page
     assert 'href="../"' in spanish
     for text in (page, spanish):
-        assert "<script" not in text
+        assert 'install_github("jesusmgodoy/eleccionesandalucia")' in text
+        assert "siel mcp</code>" in text
+        assert text.count("<script") == text.count('<script type="application/ld+json">') == 1
         assert len(text.encode()) < 14_000  # fits in the first round trip, even uncompressed
+        block = text.split('<script type="application/ld+json">')[1].split("</script>")[0]
+        assert json.loads(block)["distribution"]["contentUrl"].endswith(full)
     assert (tmp_path / "site" / "catalog.json").exists()
+    assert "/es/</loc>" in (tmp_path / "site" / "sitemap.xml").read_text()
+
+
+def test_citation_names_the_published_edition() -> None:
+    root = Path(__file__).parents[1]
+    edition = json.loads((root / "docs" / "catalog.json").read_text())["edition"]
+    citation = (root / "CITATION.cff").read_text()
+    assert f'version: "{edition}"' in citation
+    assert f"releases/tag/data-{edition}" in citation
 
 
 def test_release_is_reproducible(archived: Path, tmp_path: Path) -> None:

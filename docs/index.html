@@ -3,13 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Parliament of Andalusia election results by polling station, 1982–2026</title>
-<meta name="description" content="Download the results of every polling station in Parliament of Andalusia elections, 1982–2026: CSV files built from the official data of the Junta de Andalucía.">
+<title>Andalusian election results by polling station (1982–2026)</title>
+<meta name="description" content="Download the results of every polling station in the elections to the Parliament of Andalusia, 1982–2026: CSV files built from the official data of the Junta de Andalucía.">
 <meta name="color-scheme" content="light dark">
 <link rel="canonical" href="https://jesusmgodoy.github.io/andalucia-siel-api/">
 <link rel="alternate" hreflang="en" href="https://jesusmgodoy.github.io/andalucia-siel-api/">
 <link rel="alternate" hreflang="es" href="https://jesusmgodoy.github.io/andalucia-siel-api/es/">
 <link rel="icon" href="data:,">
+<script type="application/ld+json">{"@context":"https://schema.org/","@type":"Dataset","name":"Andalusian election results by polling station (1982–2026)","description":"Results of the elections to the Parliament of Andalusia (Spain) in 114,943 polling stations: electorate, voters, null and blank votes and the votes of every party list, with INE codes of municipality and census section.","url":"https://jesusmgodoy.github.io/andalucia-siel-api/","version":"2026-12-21","dateModified":"2026-12-21","temporalCoverage":"1982-05/2026-05","spatialCoverage":{"@type":"Place","name":"Andalucía, España"},"creator":{"@type":"Person","name":"Jesus M. Godoy","url":"https://github.com/jesusmgodoy"},"isAccessibleForFree":true,"license":"https://resultadoseleccionesandalucia.es/aviso-legal.html","isBasedOn":"https://resultadoseleccionesandalucia.es/","distribution":{"@type":"DataDownload","encodingFormat":"application/zip","contentUrl":"https://github.com/jesusmgodoy/andalucia-siel-api/releases/download/data-2026-12-21/andalusia-parliament-1982-2026.zip"}}</script>
 <style>
 :root{--bg:#fff;--ink:#17201b;--soft:#55625b;--line:#d9dfdb;--green:#0b5d3b}
 @media(prefers-color-scheme:dark){:root{--bg:#131715;--ink:#e6ebe8;--soft:#a2ada7;--line:#313834;--green:#7ccfa3}}
@@ -36,14 +37,15 @@ td a{display:block;padding:.65rem 0;white-space:nowrap}
 @media(max-width:30rem){table{font-size:.9375rem}th,td{padding-left:.5rem}}
 @media(min-width:22.5rem){tbody th{white-space:nowrap}}
 code{font:.9em ui-monospace,monospace}
+pre{margin:0 0 .75rem;padding:.75rem 1rem;white-space:pre-wrap;overflow-wrap:anywhere;border:1px solid var(--line);border-radius:.4rem;line-height:1.5}
 footer{margin-top:3rem;padding-top:1rem;border-top:1px solid var(--line);color:var(--soft);font-size:.875rem}
 </style>
 </head>
 <body>
 <nav><a href="es/" hreflang="es" lang="es">Castellano</a></nav>
 <main>
-<h1>Parliament of Andalusia election results</h1>
-<p>Results by polling station, 1982–2026: 13 elections and 114,943 polling stations, as CSV files built from the official data of the Junta de Andalucía.</p>
+<h1>Andalusian election results by polling station (1982–2026)</h1>
+<p>13 elections to the Parliament of Andalusia and 114,943 polling stations, as CSV files built from the official data of the Junta de Andalucía.</p>
 <a class="all" href="https://github.com/jesusmgodoy/andalucia-siel-api/releases/download/data-2026-12-21/andalusia-parliament-1982-2026.zip">Download everything (ZIP, 122 MB)</a>
 
 <table id="downloads">
@@ -71,6 +73,18 @@ footer{margin-top:3rem;padding-top:1rem;border-top:1px solid var(--line);color:v
 <li>An empty cell means unknown, not zero.</li>
 <li>Check <code>quality_status</code> before you analyse. The <code>README.md</code> in each ZIP explains every value.</li>
 </ul>
+
+<h2 id="r">R package</h2>
+<p>The <code>eleccionesandalucia</code> package downloads this same data and returns it as tables by polling station, census section, municipality or province.</p>
+<pre><code>install.packages("remotes")
+remotes::install_github("jesusmgodoy/eleccionesandalucia")
+eleccionesandalucia::andalusia_municipalities(2026)</code></pre>
+<p><a href="https://github.com/jesusmgodoy/eleccionesandalucia">Read the package guide</a>.</p>
+
+<h2 id="mcp">MCP server for AI assistants</h2>
+<p>The MCP server connects this data to Claude or another compatible assistant, so you can ask questions such as “How has turnout in El Ejido changed since 1986?”. It runs on your computer and needs <a href="https://docs.astral.sh/uv/">uv</a>. To add it to Claude Code:</p>
+<pre><code>claude mcp add andalucia-siel -- uvx --from "andalucia-siel[mcp] @ git+https://github.com/jesusmgodoy/andalucia-siel-api.git" siel mcp</code></pre>
+<p><a href="https://github.com/jesusmgodoy/andalucia-siel-api/blob/main/docs/mcp.md">See how to install it in Claude Desktop and other apps</a>.</p>
 
 <h2 id="quality">Errors in the source</h2>
 <p>Flagged stations: 194 of 114,943 (0.17%). In the Junta’s own database their figures contradict each other, are impossible or are missing, and no other official figure settles them. They are published exactly as the Junta gives them, next to its original responses.</p>

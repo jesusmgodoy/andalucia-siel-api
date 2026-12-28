@@ -33,7 +33,7 @@ SOURCE_LEGAL = "https://resultadoseleccionesandalucia.es/aviso-legal.html"
 ATTRIBUTION = "Información obtenida del Portal de la Junta de Andalucía"
 TYPE_NAMES = {5: "parliament", 1: "referendum"}
 TYPE_TITLES = {5: "Parliament of Andalusia", 1: "Andalusian referendums"}
-TYPE_TITLES_ES = {5: "Parlamento de Andalucía", 1: "Referendos de Andalucía"}
+SITE = "https://jesusmgodoy.github.io/andalucia-siel-api/"
 GUIDES = ("README.md", "REUSE.md")
 QUALITY_ORDER = (
     "ok",
@@ -314,7 +314,8 @@ def _spanish_label(label: str) -> str:
 def write_site(catalog: Mapping[str, Any], folder: Path) -> None:
     """Write the download page and its catalog into ``folder`` (e.g. GitHub Pages' docs/).
 
-    The page is in English, with a Spanish version in ``es/``.
+    The page is in English, with a Spanish version in ``es/``. ``sitemap.xml`` lists
+    both for search engines.
     """
     (folder / "es").mkdir(parents=True, exist_ok=True)
     (folder / "index.html").write_text(_page(catalog, spanish=False), encoding="utf-8")
@@ -322,6 +323,64 @@ def write_site(catalog: Mapping[str, Any], folder: Path) -> None:
     (folder / "catalog.json").write_text(
         json.dumps(catalog, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
     )
+    urls = "".join(
+        f"<url><loc>{SITE}{path}</loc><lastmod>{catalog['edition']}</lastmod></url>\n"
+        for path in ("", "es/")
+    )
+    (folder / "sitemap.xml").write_text(
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        f'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n{urls}</urlset>\n',
+        encoding="utf-8",
+    )
+
+
+def _dataset(catalog: Mapping[str, Any], *, spanish: bool) -> str:
+    """The page's schema.org description, which Google Dataset Search reads."""
+    elections = catalog["elections"]
+    first, last = (elections[i]["election"] for i in (-1, 0))
+    years = f"({first // 100}\N{EN DASH}{last // 100})"
+    if spanish:
+        name = f"Resultados de las elecciones andaluzas por mesa electoral {years}"
+        description = (
+            "Resultados de las elecciones al Parlamento de Andalucía en "
+            f"{_spanish_number(catalog['stations'])} mesas electorales: censo, votantes, votos "
+            "nulos, en blanco y votos de cada candidatura, con los códigos INE de municipio y "
+            "sección censal."
+        )
+    else:
+        name = f"Andalusian election results by polling station {years}"
+        description = (
+            "Results of the elections to the Parliament of Andalusia (Spain) in "
+            f"{_number(catalog['stations'])} polling stations: electorate, voters, null and blank "
+            "votes and the votes of every party list, with INE codes of municipality and census "
+            "section."
+        )
+    data = {
+        "@context": "https://schema.org/",
+        "@type": "Dataset",
+        "name": name,
+        "description": description,
+        "url": SITE + ("es/" if spanish else ""),
+        "version": catalog["edition"],
+        "dateModified": catalog["edition"],
+        "temporalCoverage": "/".join(f"{e // 100}-{e % 100:02d}" for e in (first, last)),
+        "spatialCoverage": {"@type": "Place", "name": "Andalucía, España"},
+        "creator": {
+            "@type": "Person",
+            "name": "Jesus M. Godoy",
+            "url": "https://github.com/jesusmgodoy",
+        },
+        "isAccessibleForFree": True,
+        "license": catalog["source_legal"],
+        "isBasedOn": catalog["source"],
+        "distribution": {
+            "@type": "DataDownload",
+            "encodingFormat": "application/zip",
+            "contentUrl": catalog["all"]["url"],
+        },
+    }
+    text = json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
+    return f'<script type="application/ld+json">{text}</script>\n'
 
 
 def _page(catalog: Mapping[str, Any], *, spanish: bool) -> str:
@@ -331,13 +390,10 @@ def _page(catalog: Mapping[str, Any], *, spanish: bool) -> str:
     flagged = _flagged(catalog["station_quality"])
     share = f"{100 * flagged / max(stations, 1):.2f}"
     if spanish:
-        types = sorted({item["election_type"] for item in elections})
-        scope = ", ".join(TYPE_TITLES_ES.get(t, f"tipo {t}") for t in types)
         share = share.replace(".", ",") + "\N{NO-BREAK SPACE}%"
         elections_phrase = f"{len(elections)} {'elección' if len(elections) == 1 else 'elecciones'}"
         stations_phrase = f"{number(stations)} {'mesa' if stations == 1 else 'mesas'}"
     else:
-        scope = catalog["scope"]
         share += "%"
         elections_phrase = _plural(len(elections), "election")
         stations_phrase = _plural(stations, "polling station")
@@ -357,7 +413,7 @@ def _page(catalog: Mapping[str, Any], *, spanish: bool) -> str:
         _template("download_page.es.html" if spanish else "download_page.html"),
         {
             "STYLE": _template("download_page.css"),
-            "SCOPE": html.escape(scope),
+            "DATA": _dataset(catalog, spanish=spanish),
             "ELECTIONS_PHRASE": elections_phrase,
             "STATIONS_PHRASE": stations_phrase,
             "FIRST": str(elections[-1]["election"] // 100),

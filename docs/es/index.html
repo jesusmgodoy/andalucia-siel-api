@@ -3,13 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Resultados electorales por mesa: Parlamento de Andalucía, 1982–2026</title>
-<meta name="description" content="Descarga los resultados por mesa electoral (Parlamento de Andalucía, 1982–2026) en archivos CSV elaborados con los datos oficiales de la Junta de Andalucía.">
+<title>Resultados de las elecciones andaluzas por mesa electoral (1982–2026)</title>
+<meta name="description" content="Descarga los resultados de las elecciones al Parlamento de Andalucía por mesa electoral, de 1982 a 2026, en archivos CSV elaborados con los datos oficiales de la Junta de Andalucía.">
 <meta name="color-scheme" content="light dark">
 <link rel="canonical" href="https://jesusmgodoy.github.io/andalucia-siel-api/es/">
 <link rel="alternate" hreflang="en" href="https://jesusmgodoy.github.io/andalucia-siel-api/">
 <link rel="alternate" hreflang="es" href="https://jesusmgodoy.github.io/andalucia-siel-api/es/">
 <link rel="icon" href="data:,">
+<script type="application/ld+json">{"@context":"https://schema.org/","@type":"Dataset","name":"Resultados de las elecciones andaluzas por mesa electoral (1982–2026)","description":"Resultados de las elecciones al Parlamento de Andalucía en 114.943 mesas electorales: censo, votantes, votos nulos, en blanco y votos de cada candidatura, con los códigos INE de municipio y sección censal.","url":"https://jesusmgodoy.github.io/andalucia-siel-api/es/","version":"2026-12-21","dateModified":"2026-12-21","temporalCoverage":"1982-05/2026-05","spatialCoverage":{"@type":"Place","name":"Andalucía, España"},"creator":{"@type":"Person","name":"Jesus M. Godoy","url":"https://github.com/jesusmgodoy"},"isAccessibleForFree":true,"license":"https://resultadoseleccionesandalucia.es/aviso-legal.html","isBasedOn":"https://resultadoseleccionesandalucia.es/","distribution":{"@type":"DataDownload","encodingFormat":"application/zip","contentUrl":"https://github.com/jesusmgodoy/andalucia-siel-api/releases/download/data-2026-12-21/andalusia-parliament-1982-2026.zip"}}</script>
 <style>
 :root{--bg:#fff;--ink:#17201b;--soft:#55625b;--line:#d9dfdb;--green:#0b5d3b}
 @media(prefers-color-scheme:dark){:root{--bg:#131715;--ink:#e6ebe8;--soft:#a2ada7;--line:#313834;--green:#7ccfa3}}
@@ -36,14 +37,15 @@ td a{display:block;padding:.65rem 0;white-space:nowrap}
 @media(max-width:30rem){table{font-size:.9375rem}th,td{padding-left:.5rem}}
 @media(min-width:22.5rem){tbody th{white-space:nowrap}}
 code{font:.9em ui-monospace,monospace}
+pre{margin:0 0 .75rem;padding:.75rem 1rem;white-space:pre-wrap;overflow-wrap:anywhere;border:1px solid var(--line);border-radius:.4rem;line-height:1.5}
 footer{margin-top:3rem;padding-top:1rem;border-top:1px solid var(--line);color:var(--soft);font-size:.875rem}
 </style>
 </head>
 <body>
 <nav><a href="../" hreflang="en" lang="en">English</a></nav>
 <main>
-<h1>Resultados electorales: Parlamento de Andalucía</h1>
-<p>Resultados por mesa electoral, 1982–2026: 13 elecciones y 114.943 mesas, en archivos CSV elaborados con los datos oficiales de la Junta de Andalucía.</p>
+<h1>Resultados de las elecciones andaluzas por mesa electoral (1982–2026)</h1>
+<p>13 elecciones al Parlamento de Andalucía y 114.943 mesas, en archivos CSV elaborados con los datos oficiales de la Junta de Andalucía.</p>
 <a class="all" href="https://github.com/jesusmgodoy/andalucia-siel-api/releases/download/data-2026-12-21/andalusia-parliament-1982-2026.zip">Descargar todo (ZIP, 122 MB)</a>
 
 <table id="downloads">
@@ -71,6 +73,18 @@ footer{margin-top:3rem;padding-top:1rem;border-top:1px solid var(--line);color:v
 <li>Una celda vacía significa dato desconocido, no cero.</li>
 <li>Mira <code>quality_status</code> antes de analizar. El <code>README.md</code> de cada ZIP explica cada valor (en inglés, como los nombres de las columnas).</li>
 </ul>
+
+<h2 id="r">Paquete para R</h2>
+<p>El paquete <code>eleccionesandalucia</code> descarga estos mismos datos y los devuelve como tablas por mesa, sección censal, municipio o provincia.</p>
+<pre><code>install.packages("remotes")
+remotes::install_github("jesusmgodoy/eleccionesandalucia")
+eleccionesandalucia::andalusia_municipalities(2026)</code></pre>
+<p><a href="https://github.com/jesusmgodoy/eleccionesandalucia" hreflang="en">Ver la guía del paquete (en inglés)</a>.</p>
+
+<h2 id="mcp">MCP para asistentes de IA</h2>
+<p>El MCP conecta estos datos con Claude u otro asistente compatible, para consultarlos con preguntas como «¿Cómo ha cambiado la participación en El Ejido desde 1986?». Funciona en tu ordenador y necesita <a href="https://docs.astral.sh/uv/" hreflang="en">uv</a>. En Claude Code se añade así:</p>
+<pre><code>claude mcp add andalucia-siel -- uvx --from "andalucia-siel[mcp] @ git+https://github.com/jesusmgodoy/andalucia-siel-api.git" siel mcp</code></pre>
+<p><a href="https://github.com/jesusmgodoy/andalucia-siel-api/blob/main/docs/mcp.md" hreflang="en">Ver cómo instalarlo en Claude Desktop y otros programas (en inglés)</a>.</p>
 
 <h2 id="quality">Errores de la fuente</h2>
 <p>Mesas con avisos: 194 de 114.943 (0,17 %). En la propia base de datos de la Junta, sus cifras se contradicen, son imposibles o faltan, y ningún otro dato oficial permite aclararlas. Se publican tal como las da la Junta, junto a sus respuestas originales.</p>
