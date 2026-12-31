@@ -39,8 +39,10 @@ def test_release_holds_zips_catalog_checksums_and_guide(
 
     single = f"andalusia-parliament-{ELECTION}.zip"
     full = "andalusia-parliament-2026.zip"
+    light = f"andalusia-parliament-{ELECTION}-mcp.zip"
     names = {p.name for p in release.iterdir()}
-    assert names == {single, full, "catalog.json", "SHA256SUMS.txt", "README.md", "REUSE.md"}
+    documents = {"catalog.json", "SHA256SUMS.txt", "README.md", "REUSE.md"}
+    assert names == {single, full, light} | documents
 
     with zipfile.ZipFile(release / single) as archive:
         members = set(archive.namelist())
@@ -90,6 +92,28 @@ def test_release_holds_zips_catalog_checksums_and_guide(
         assert json.loads(block)["distribution"]["contentUrl"].endswith(full)
     assert (tmp_path / "site" / "catalog.json").exists()
     assert "/es/</loc>" in (tmp_path / "site" / "sitemap.xml").read_text()
+
+
+def test_light_package_holds_what_the_mcp_server_reads(archived: Path, tmp_path: Path) -> None:
+    release = tmp_path / "release"
+    assert package(archived, release) == 0
+    item = json.loads((release / "catalog.json").read_text())["elections"][0]
+    light = release / item["light"]["filename"]
+    assert light.name == f"andalusia-parliament-{ELECTION}-mcp.zip"
+    assert item["light"]["url"].endswith(f"/releases/download/data-{EDITION}/{light.name}")
+    assert item["light"]["bytes"] == light.stat().st_size < item["bytes"]
+    assert item["light"]["sha256"] == hashlib.sha256(light.read_bytes()).hexdigest()
+    assert f"{item['light']['sha256']}  {light.name}" in (release / "SHA256SUMS.txt").read_text()
+    folder = f"elections/5-{ELECTION}/"
+    with zipfile.ZipFile(light) as small, zipfile.ZipFile(release / item["filename"]) as full:
+        assert set(small.namelist()) == {
+            "REUSE.md",
+            folder + "results_wide.csv.gz",
+            folder + "seats.json",
+        }
+        table = folder + "results_wide.csv.gz"
+        assert small.read(table) == full.read(table)
+        assert folder + "seats.json" not in full.namelist()
 
 
 def test_citation_names_the_published_edition() -> None:

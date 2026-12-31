@@ -24,6 +24,7 @@ This writes into a new, empty folder:
 | File | Contents |
 |---|---|
 | `andalusia-parliament-YYYYMM.zip` | One election: its data files plus `README.md` and `REUSE.md` |
+| `andalusia-parliament-YYYYMM-mcp.zip` | The light package that the [MCP server](mcp.md) downloads: the wide table, the seats (`seats.json`) and `REUSE.md` |
 | `andalusia-parliament-1982-2026.zip` | Every election, with the same guide |
 | `catalog.json` | Edition, figures, quality counts, corrections, size, SHA-256 and URL of each ZIP |
 | `SHA256SUMS.txt` | SHA-256 of every other file in the folder |

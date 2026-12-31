@@ -15,6 +15,7 @@ import requests
 from andalucia_siel import cli, dataset
 from andalucia_siel.dataset import Area, Dataset, DatasetError
 from andalucia_siel.export import BASE_FIELDS
+from andalucia_siel.light import light_name, write_seats
 from tests.conftest import ELECTION
 from tests.test_cli import offline  # noqa: F401  (fixture)
 from tests.test_package import archived, package  # noqa: F401  (fixture)
@@ -112,6 +113,28 @@ def write_release(folder: Path) -> Path:
     catalog = {"version": "data-test", "elections": entries}
     (folder / "catalog.json").write_text(json.dumps(catalog))
     return folder
+
+
+def add_light_packages(folder: Path) -> None:
+    """Turn a release of full ZIPs into one that also has the light packages."""
+    catalog = json.loads((folder / "catalog.json").read_text())
+    for entry in catalog["elections"]:
+        inside = f"elections/5-{entry['election']}/"
+        responses, seats = folder / "responses.tmp", folder / "seats.tmp"
+        light = folder / light_name(entry["filename"])
+        with zipfile.ZipFile(folder / entry["filename"]) as full:
+            responses.write_bytes(full.read(inside + "responses.ndjson.gz"))
+            write_seats(responses, seats)
+            with zipfile.ZipFile(light, "w") as archive:
+                table = inside + "results_wide.csv.gz"
+                archive.writestr(table, full.read(table))
+                archive.write(seats, inside + "seats.json")
+        entry["light"] = {
+            "filename": light.name,
+            "url": f"https://release.invalid/{light.name}",
+            "sha256": hashlib.sha256(light.read_bytes()).hexdigest(),
+        }
+    (folder / "catalog.json").write_text(json.dumps(catalog))
 
 
 @pytest.fixture
@@ -310,6 +333,38 @@ def test_published_release_is_downloaded_once_then_used_offline(
         Dataset(cache).ensure([OLD])
     with pytest.raises(DatasetError, match="cannot download the release catalog"):
         _ = Dataset(tmp_path / "empty").catalog
+
+
+def test_the_light_package_is_downloaded_instead_and_gives_the_same_results(
+    data: Dataset, release: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    expected = [data.results(e, Area(province=4)) for e in (OLD, NEW)]
+    assert expected[0]["parties"][1]["seats"] == 2
+    add_light_packages(release)
+    calls = []
+
+    def get(url: str, **_: Any) -> FakeResponse:
+        calls.append(url.rsplit("/", 1)[1])
+        return FakeResponse((release / calls[-1]).read_bytes())
+
+    monkeypatch.setattr(dataset.requests, "get", get)
+    light = Dataset(tmp_path / "light")
+    assert [light.results(e, Area(province=4)) for e in (OLD, NEW)] == expected
+    assert calls == [
+        "catalog.json",
+        f"andalusia-parliament-{OLD}-mcp.zip",
+        f"andalusia-parliament-{NEW}-mcp.zip",
+    ]
+
+
+def test_a_damaged_light_package_is_never_loaded(release: Path, tmp_path: Path) -> None:
+    add_light_packages(release)
+    with (release / f"andalusia-parliament-{NEW}-mcp.zip").open("ab") as stream:
+        stream.write(b"x")
+    damaged = Dataset(tmp_path / "cache", release)
+    with pytest.raises(DatasetError, match=r"mcp\.zip does not match the SHA-256"):
+        damaged.ensure([NEW])
+    assert damaged.loaded() == set()
 
 
 def test_a_release_built_by_this_version_can_be_read(

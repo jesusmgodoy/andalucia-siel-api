@@ -1,7 +1,8 @@
 """Build a data release from the archive.
 
-A release holds one ZIP per election, a ZIP with every election, a catalog with
-the figures and SHA-256 hash of each file, a ``SHA256SUMS.txt`` and the data
+A release holds one ZIP per election, a ZIP with every election, a light package
+per parliament election for the MCP server (:mod:`andalucia_siel.light`), a catalog
+with the figures and SHA-256 hash of each file, a ``SHA256SUMS.txt`` and the data
 guide. Every number in the guide and on the download page is computed from the
 exports, never typed by hand.
 
@@ -25,8 +26,10 @@ from pathlib import Path
 from typing import Any
 
 from andalucia_siel.export import export_election
+from andalucia_siel.light import RESPONSES, SEATS, TABLE, light_name, write_seats
 from andalucia_siel.store import Store
 
+PARLIAMENT = 5
 REPOSITORY = "jesusmgodoy/andalucia-siel-api"
 SOURCE = "https://resultadoseleccionesandalucia.es/"
 SOURCE_LEGAL = "https://resultadoseleccionesandalucia.es/aviso-legal.html"
@@ -180,6 +183,8 @@ def build_release(
             target = output / item["filename"]
             write_zip(target, entries, edition)
             item.update(bytes=target.stat().st_size, sha256=sha256(target))
+            if item["election_type"] == PARLIAMENT:
+                item["light"] = _light_package(item, folder, staging, output, edition, base_url)
 
         everything = guides + [
             (f"elections/{f.parent.name}/{f.name}", f) for f in (staging / "elections").glob("*/*")
@@ -199,6 +204,33 @@ def build_release(
     if site is not None:
         write_site(catalog, Path(site))
     return catalog
+
+
+def _light_package(
+    item: Mapping[str, Any],
+    folder: Path,
+    staging: Path,
+    output: Path,
+    edition: date,
+    base_url: str,
+) -> dict[str, Any]:
+    """Write the light package of an election and return its catalog entry."""
+    # Outside the election's folder: the full ZIPs take every file in it.
+    seats = staging / f"seats-{item['election']}.json"
+    write_seats(folder / RESPONSES, seats)
+    target = output / light_name(item["filename"])
+    entries = [
+        ("REUSE.md", staging / "REUSE.md"),
+        (f"elections/{folder.name}/{TABLE}", folder / TABLE),
+        (f"elections/{folder.name}/{SEATS}", seats),
+    ]
+    write_zip(target, entries, edition)
+    return {
+        "filename": target.name,
+        "url": base_url + target.name,
+        "bytes": target.stat().st_size,
+        "sha256": sha256(target),
+    }
 
 
 def _catalog(

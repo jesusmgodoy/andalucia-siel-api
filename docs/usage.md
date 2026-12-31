@@ -101,7 +101,8 @@ siel package --output release --edition 2026-12-20 --site docs
 ```
 
 Builds, in a new empty folder, one ZIP per election, a ZIP with every election,
-`catalog.json`, `SHA256SUMS.txt` and the data guide (`README.md`, `REUSE.md`).
+a light package per election for the [MCP server](mcp.md), `catalog.json`,
+`SHA256SUMS.txt` and the data guide (`README.md`, `REUSE.md`).
 `--site` also writes the download page (`index.html`) and the catalog, ready
 for GitHub Pages. Given the same archive, edition and version name, the files
 are byte-identical. See [publishing a release](releasing.md).

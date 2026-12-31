@@ -27,7 +27,7 @@ independent project, not an official service.
 
 - Elections are named YYYYMM (202605 = May 2026). Call list_elections if unsure.
 - Provinces and municipalities can be given by name, with or without accents.
-- The first query on an election downloads about 10 MB; ask only for the elections you need.
+- The first query on an election downloads its data; ask only for the elections you need.
 - An unknown figure is never zero. Pass on the `notes` and `quality` that affect an answer.
 - Party lists change name between elections (IU-CA, IULV-CA, PorA...). Do not add up or equate
   lists of different elections without saying so.

@@ -53,11 +53,14 @@ Every answer carries the attribution that the source requires.
 
 ## Data
 
-- **Downloads.** The first question about an election downloads its ZIP (7–12 MB),
-  checks its SHA-256 against the catalog and keeps an index of about 2 MB. After
+- **Downloads.** The first question about an election downloads its light package,
+  `andalusia-parliament-YYYYMM-mcp.zip` (under 0.5 MB): the wide table and the seats.
+  Editions up to `data-2026-12-28` have none, so the full ZIP (7–12 MB) is used. The
+  server checks the SHA-256 against the catalog and keeps an index of 2–3 MB. After
   that it works offline, apart from a check for a newer release at each start.
-- **Everything at once.** `siel mcp --preload` loads the 13 elections (about 120 MB
-  of downloads) and exits. Do it first if you will compare many elections.
+- **Everything at once.** `siel mcp --preload` loads the 13 elections (about 5 MB of
+  downloads, or 120 MB without light packages) and exits. Do it first if you will
+  compare many elections.
 - **Cache.** `~/.cache/andalucia-siel`, or `%LOCALAPPDATA%\andalucia-siel` on
   Windows. Change it with `--cache` or `SIEL_CACHE`. It can be deleted at any time.
 - **Your own release.** `siel mcp --release <folder>` reads a folder built by

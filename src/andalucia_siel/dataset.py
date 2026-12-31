@@ -1,9 +1,10 @@
 """Query a published data release: the layer behind the MCP server.
 
-Elections are loaded on demand. The first query on an election downloads its ZIP
-from the data release (or reads it from a local release folder), checks its
-SHA-256 against the catalog and loads the polling stations into a SQLite index
-in the cache folder. Later queries are offline.
+Elections are loaded on demand. The first query on an election downloads its light
+package (:mod:`andalucia_siel.light`), or its full ZIP if the release has none, from
+the data release (or reads it from a local release folder), checks its SHA-256
+against the catalog and loads the polling stations into a SQLite index in the cache
+folder. Later queries are offline.
 
 The figures are those of ``results_wide.csv.gz``: areas are sums of polling
 stations, never estimates. Unknown figures stay unknown, and every result says
@@ -28,7 +29,7 @@ import threading
 import time
 import unicodedata
 import zipfile
-from collections.abc import Iterable, Iterator, Mapping, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from contextlib import closing
 from dataclasses import dataclass
 from pathlib import Path
@@ -37,12 +38,12 @@ from typing import Any, BinaryIO
 import requests
 
 from andalucia_siel.export import BASE_FIELDS
-from andalucia_siel.package import ATTRIBUTION, sha256
+from andalucia_siel.light import RESPONSES, SEATS, TABLE, area_counts, province_seats
+from andalucia_siel.package import ATTRIBUTION, PARLIAMENT, sha256
 
 log = logging.getLogger("siel.dataset")
 
 CATALOG_URL = "https://jesusmgodoy.github.io/andalucia-siel-api/catalog.json"
-PARLIAMENT = 5
 SCHEMA_VERSION = 1
 MAX_SQL_ROWS = 500
 SQL_SECONDS = 20.0
@@ -285,7 +286,8 @@ class Dataset:
 
     def _load(self, entry: Mapping[str, Any]) -> None:
         self.cache.mkdir(parents=True, exist_ok=True)
-        name = Path(str(entry["filename"])).name
+        package = entry.get("light") or entry
+        name = Path(str(package["filename"])).name
         started = time.monotonic()
         with tempfile.TemporaryDirectory(dir=self.cache, prefix="load-") as folder:
             if self.release is not None:
@@ -294,8 +296,8 @@ class Dataset:
                     raise DatasetError(f"{archive} is missing from the release folder")
             else:
                 archive = Path(folder) / name
-                self._download(str(entry["url"]), archive)
-            if sha256(archive) != entry["sha256"]:
+                self._download(str(package["url"]), archive)
+            if sha256(archive) != package["sha256"]:
                 raise DatasetError(f"{name} does not match the SHA-256 in the catalog")
             with closing(self._connect(write=True)) as db:
                 db.execute("BEGIN IMMEDIATE")
@@ -328,14 +330,18 @@ class Dataset:
             return  # another process loaded it meanwhile
         folder = f"elections/{PARLIAMENT}-{election}/"
         with zipfile.ZipFile(archive) as files:
-            with files.open(folder + "results_wide.csv.gz") as packed:
+            with files.open(folder + TABLE) as packed:
                 parties = _index_stations(db, election, packed)  # type: ignore[arg-type]
-            with files.open(folder + "responses.ndjson.gz") as packed:
-                for province, municipality, response in _area_counts(packed):  # type: ignore[arg-type]
-                    if municipality is None:
-                        _index_seats(db, election, province, response, parties)
-                    else:
-                        _index_name(db, election, province, municipality, response)
+            if folder + SEATS in files.namelist():
+                _index_seats(db, election, json.loads(files.read(folder + SEATS)), parties)
+            else:
+                with files.open(folder + RESPONSES) as packed:
+                    for province, municipality, response in area_counts(packed):  # type: ignore[arg-type]
+                        if municipality is None:
+                            seats = province_seats(province, response)
+                            _index_seats(db, election, seats, parties)
+                        else:
+                            _index_name(db, election, province, municipality, response)
         db.execute("INSERT INTO elections VALUES (?, ?)", [election, entry["label"]])
 
     # --- resolving names -----------------------------------------------------
@@ -790,32 +796,20 @@ def _index_stations(db: sqlite3.Connection, election: int, packed: BinaryIO) -> 
     return parties
 
 
-def _area_counts(packed: BinaryIO) -> Iterator[tuple[int, int | None, dict[str, Any]]]:
-    """The source's own vote counts of each province and municipality."""
-    prefix = "/v1/escrutinio/ambito/"
-    paths = {f"{prefix}provincia", f"{prefix}municipio"}
-    markers = [f'"{path}"'.encode() for path in sorted(paths)]
-    for line in gzip.GzipFile(fileobj=packed):
-        if any(marker in line for marker in markers):
-            item = json.loads(line)
-            if item["path"] in paths and item["ok"]:
-                params = item["params"]
-                yield int(params["provincia"]), params.get("municipio"), item["response"]
-
-
 def _index_seats(
     db: sqlite3.Connection,
     election: int,
-    province: int,
-    response: Mapping[str, Any],
+    seats: Iterable[Mapping[str, Any]],
     parties: Mapping[str, int],
 ) -> None:
-    for vote in response.get("votos") or ():
-        if vote.get("diputados") and vote["conjunto"] in parties:
-            db.execute(
-                "INSERT INTO seats VALUES (?, ?, ?, ?)",
-                [election, province, parties[vote["conjunto"]], int(vote["diputados"])],
-            )
+    db.executemany(
+        "INSERT INTO seats VALUES (?, ?, ?, ?)",
+        (
+            (election, seat["province_code"], parties[seat["party"]], seat["seats"])
+            for seat in seats
+            if seat["party"] in parties
+        ),
+    )
 
 
 def _index_name(
@@ -827,8 +821,9 @@ def _index_name(
 ) -> None:
     """Name the municipalities that the source's catalog lists without one.
 
+    Only for editions up to data-2026-12-21; later ones already have the names in the table.
     The catalog has no name for most municipalities created since the 1980s (El Ejido,
-    for example), so neither has the wide table; their own vote count does.
+    for example), so neither had the wide table; their own vote count does.
     """
     name = ((response.get("idescrutinio") or {}).get("municipio") or {}).get("valor")
     if name:
